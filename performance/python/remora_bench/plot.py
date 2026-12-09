@@ -4,6 +4,7 @@ import math
 from .io import rows
 
 def plot(output,policy='mean'):
+    if policy!='mean':raise ValueError('plot policy must use the arithmetic mean across three repeats')
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt

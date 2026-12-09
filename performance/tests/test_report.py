@@ -7,7 +7,9 @@ import unittest
 from unittest.mock import patch
 
 from remora_bench.cli import main
-from remora_bench.io import rows, save, table
+from remora_bench.config import load
+from remora_bench.io import read, rows, save, table
+from remora_bench.plot import plot
 from remora_bench.report import METRICS, matched_visits, report
 
 
@@ -59,19 +61,33 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(match['status'], 'MATCHED')
         self.assertEqual(match['baseline_beam'], '50')
         self.assertAlmostEqual(match['visited_reduction_percent'], 30)
+        self.assertEqual(match['repeat_aggregation'], 'mean')
         phases = rows(self.root / 'report/phase-diagnostics.csv')
         self.assertEqual(len(phases), 1)
+        for filename, column in [('curve-points.csv', 'plot_policy'),
+                                 ('equal-recall.csv', 'policy'), ('speedup.csv', 'policy')]:
+            self.assertEqual({r[column] for r in rows(self.root / 'report' / filename)}, {'mean'})
 
-    def test_explicit_median_remains_available(self):
-        aggregate = report(self.root, 'median')
-        baseline = next(r for r in aggregate if r['variant'] == 'vanilla' and r['beam'] == 50)
-        self.assertEqual(baseline['qps'], 100)
-        self.assertEqual(baseline['p95_ms'], 1)
-        equal = rows(self.root / 'report/equal-recall.csv')
-        winner = next(r for r in equal if r['policy'] == 'median' and r['variant'] == 'vanilla')
-        self.assertEqual(int(winner['beam']), 100)
-        with self.assertRaises(ValueError):
-            report(self.root, 'invalid')
+    def test_other_aggregation_policies_are_rejected(self):
+        for policy in ['median', 'extrema', 'invalid']:
+            with self.subTest(policy=policy):
+                with self.assertRaises(ValueError):
+                    report(self.root, policy)
+                with self.assertRaises(ValueError):
+                    plot(self.root, policy)
+
+    def test_exactly_three_formal_repeats_are_required(self):
+        plan = read(self.root / 'plan.json')
+        for count in [1, 2, 4]:
+            with self.subTest(repeats=count):
+                plan['protocol']['repeats'] = count
+                save(self.root / 'plan.json', plan)
+                with self.assertRaisesRegex(ValueError, 'exactly three'):
+                    report(self.root)
+                config = self.root / 'config.json'
+                save(config, dict(protocol=dict(repeats=count)))
+                with self.assertRaisesRegex(ValueError, 'exactly three'):
+                    load(config)
 
     def test_documented_cli_defaults_use_mean(self):
         with patch('sys.argv', ['remora-bench', 'report', '--root', str(self.root)]):

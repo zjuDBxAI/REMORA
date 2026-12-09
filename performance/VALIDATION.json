@@ -679,19 +679,21 @@
   "utc": "2026-12-04T13:55:48.169443+00:00",
   "paper_reporting": {
     "status": "PASS",
-    "utc": "2026-12-09T06:17:26.410189+00:00",
-    "tests": 3,
+    "utc": "2026-12-09T06:30:25.304562+00:00",
+    "tests": 4,
     "test_file": "tests/test_report.py",
     "default_aggregation": "arithmetic mean",
     "default_plot_policy": "mean",
     "checked": [
       "Three-run QPS and per-run P95 means",
-      "Equal-recall configuration selection and speedup",
+      "Equal-recall selection and ratios of mean QPS",
       "Mean-based matched visits",
       "Incomplete and diagnostic rows excluded",
-      "Explicit median compatibility",
+      "Other reporting and plotting policies rejected",
+      "Exactly three formal repeats required",
       "CLI mean defaults"
     ],
-    "formal_experiments_executed": false
+    "formal_experiments_executed": false,
+    "required_formal_repeats": 3
   }
 }

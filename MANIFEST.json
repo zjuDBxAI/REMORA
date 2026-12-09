@@ -10,8 +10,8 @@
     },
     {
       "path": "DOCUMENTATION_CHECKS.json",
-      "bytes": 1306,
-      "sha256": "bf27744833cf12ff00fddc25c580fada52e77b9a6d3c5fd4fc45323c265ccca5"
+      "bytes": 1323,
+      "sha256": "ce79cdc8e9e4dfb8d805639a8dbaf4e85a42d60b4253c44f4627e444552d4682"
     },
     {
       "path": "LICENSE",
@@ -20,8 +20,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 13862,
-      "sha256": "90e5a987e50e2cd5eb1780b1a2fea9adac80477cdeb3467382d57be5b30b7fa4"
+      "bytes": 13808,
+      "sha256": "473e062902fdd251172cf3e00da6d0ea05f93d46b8d701bac5f5bf33ea32cf11"
     },
     {
       "path": "SOURCE_PACKAGES.json",
@@ -4146,7 +4146,7 @@
     {
       "path": "performance/MANIFEST.json",
       "bytes": 160224,
-      "sha256": "d1791c45b1c65e398320a587854b4bfa5470981a702392ae5d42148c8209d0d8"
+      "sha256": "484e48127cd67ca40cd7dd75b970636e58c8596f07f40daaca4ed84f49268b51"
     },
     {
       "path": "performance/README.md",
@@ -4160,8 +4160,8 @@
     },
     {
       "path": "performance/VALIDATION.json",
-      "bytes": 17152,
-      "sha256": "1ef441e679e2af470a78319db995362e9f4eff376adff0842c86bbe2513de8cf"
+      "bytes": 17247,
+      "sha256": "98e592bce4d378f45443fc75e7f465d6b077d6429b41dbae1ee70e7d967c616b"
     },
     {
       "path": "performance/configs/current-server.json",
@@ -4375,13 +4375,13 @@
     },
     {
       "path": "performance/python/remora_bench/cli.py",
-      "bytes": 2853,
-      "sha256": "0f4ffb97abf23e79fce2c8758cd273d629682a57db946f0d70fcced0071d1f87"
+      "bytes": 2825,
+      "sha256": "db85130862124100a5931eaffc9a6aea80d9ab537924023a1ed21c2fa2a47a5c"
     },
     {
       "path": "performance/python/remora_bench/config.py",
-      "bytes": 5811,
-      "sha256": "bcfed08ab4069cb6818ef60e3eb9c99c245e0f4f40ef37e7457bc033e870116f"
+      "bytes": 5904,
+      "sha256": "4d058211567db8394ed6934c6797f478ed8555cbef68a1f9465f583ec6ec0415"
     },
     {
       "path": "performance/python/remora_bench/io.py",
@@ -4390,13 +4390,13 @@
     },
     {
       "path": "performance/python/remora_bench/plot.py",
-      "bytes": 3594,
-      "sha256": "e48d0e9eb5754466bed33036590099577b5862195a562fbce7cd40cd547cbdc2"
+      "bytes": 3698,
+      "sha256": "69d665c004e06edd65bcbd88cdeb50f5fd3c4c3f28f079e1a38ef4a249a3c01a"
     },
     {
       "path": "performance/python/remora_bench/report.py",
-      "bytes": 13028,
-      "sha256": "21b62c23e194ff8208a9fc246773199797df9c2d9bff86f79bd4c59b03a3badb"
+      "bytes": 12691,
+      "sha256": "aa626e9bdbc49fc364930fa04c2c8279b03516a39b7d1a4c8d44ace053151ca2"
     },
     {
       "path": "performance/python/remora_bench/runner.py",
@@ -4415,8 +4415,8 @@
     },
     {
       "path": "performance/tests/test_report.py",
-      "bytes": 4775,
-      "sha256": "b519d760b4f2143ab1d7982ce78d219cc2a6ae33b5a0dba6eba2981521f0b3eb"
+      "bytes": 5573,
+      "sha256": "f9d0d920bb40cec5775195d2c7ceacd35c43b99b0863f5aa96be326326c02d88"
     },
     {
       "path": "performance/vendor/RaBitQ-Library/LICENSE",

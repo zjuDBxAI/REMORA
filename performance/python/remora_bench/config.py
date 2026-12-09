@@ -23,6 +23,7 @@ def load(path,native_dir=None):
     path=Path(path).resolve();cfg=read(path);p=dict(DEFAULTS,**cfg.get('protocol',{}))
     for key in ['threads','memory_limit_gib','queries','screen_queries','profile_queries','repeats','screen_stride']:
         if not isinstance(p[key],int) or p[key]<1:raise ValueError(key+' must be a positive integer')
+    if p['repeats']!=3:raise ValueError('formal measurements require exactly three repeats')
     if p['reserve_gib']<0 or p['warmup_queries']<0 or p['parity_queries']<0:raise ValueError('invalid reserve or warmup')
     if p['memory_limit_gib']<=p['reserve_gib']:raise ValueError('reserve exhausts memory limit')
     if p['timing_mode'] not in ['online','prepared']:raise ValueError('unknown timing mode')

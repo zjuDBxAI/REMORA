@@ -9,8 +9,8 @@ def main():
         if name=='run':q.add_argument('--output',required=True)
     for name in ['report','status','plot','matched-visits']:
         q=s.add_parser(name);q.add_argument('--root',required=True)
-        if name=='plot':q.add_argument('--policy',choices=['mean','median','extrema'],default='mean')
-        if name in ['report','matched-visits']:q.add_argument('--aggregation',choices=['mean','median'],default='mean')
+        if name=='plot':q.add_argument('--policy',choices=['mean'],default='mean')
+        if name in ['report','matched-visits']:q.add_argument('--aggregation',choices=['mean'],default='mean')
         if name=='matched-visits':
             q.add_argument('--recall-low',type=float,default=.888);q.add_argument('--recall-high',type=float,default=.902)
             q.add_argument('--qps-gap',type=float,default=.05);q.add_argument('--recall-1b-low',type=float,default=.698);q.add_argument('--recall-1b-high',type=float,default=.702)

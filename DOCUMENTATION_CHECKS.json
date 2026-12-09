@@ -15,8 +15,8 @@
   "common_primary_and_graph_paths": true,
   "training_outputs_match_evaluation_inputs": true,
   "reference_readme": "https://github.com/SpatialVision/Pumpire",
-  "utc": "2026-12-09T06:17:26.410189+00:00",
-  "publication_note": "Performance documentation, default report aggregation, and default figures follow REMORA.pdf. The existing paper PDF is preserved.",
+  "utc": "2026-12-09T06:30:25.304562+00:00",
+  "publication_note": "Formal reporting and figures use only three-run means. Configurations with incomplete formal repeats are excluded. REMORA.pdf is preserved.",
   "paper_sections": [
     "5",
     "6.1",
@@ -24,12 +24,12 @@
     "6.3"
   ],
   "query_timing": "online; includes primary and residual preparation, traversal, and enabled FP32 I/O and reranking",
-  "repeat_aggregation": "arithmetic mean across three runs",
+  "repeat_aggregation": "arithmetic mean across exactly three runs",
   "plot_policy": "mean",
   "native_search_and_cache_kernels_unchanged": true,
   "reporting_regression_tests": {
     "status": "PASS",
-    "count": 3,
+    "count": 4,
     "command": "PYTHONPATH=performance/python python -m unittest discover -s performance/tests -v"
   }
 }

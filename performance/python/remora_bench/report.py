@@ -73,11 +73,11 @@ def memory_rows(root,measured):
     return result
 
 def report(output,aggregation='mean'):
-    if aggregation not in ['mean','median']:raise ValueError('invalid repeat aggregation')
-    summarize=statistics.mean if aggregation=='mean' else statistics.median
+    if aggregation!='mean':raise ValueError('repeat aggregation must be the arithmetic mean')
     root=Path(output).resolve()
     if not (root/'plan.json').exists():return []
     plan=read(root/'plan.json');p=plan['protocol'];measured=collect(root);folder=root/'report'
+    if p['repeats']!=3:raise ValueError('formal measurements require exactly three repeats')
     table(folder/'measurements.csv',measured)
     groups=collections.defaultdict(list)
     for r in measured:
@@ -89,28 +89,25 @@ def report(output,aggregation='mean'):
         if any(int(r['queries'])!=p['queries'] or int(r['threads'])!=p['threads'] for r in part):raise ValueError('formal workload differs')
         r=dict(dataset=ds,quantizer=q,variant=v,role=part[0]['role'],timing_mode=mode,beam=b,rerank=depth,
             repeats=p['repeats'],queries=p['queries'],threads=p['threads'],phase_timing=0,memory_limit_GiB=p['memory_limit_gib'],repeat_aggregation=aggregation)
-        for metric in METRICS:r[metric]=summarize(float(x[metric]) for x in part)
-        r.update(qps_min=min(float(x['qps']) for x in part),qps_max=max(float(x['qps']) for x in part),
-            peak_rss_bytes=max(int(x['peak_rss_bytes']) for x in part),metrics_paths=json.dumps([x['metrics_path'] for x in part]))
+        for metric in METRICS:r[metric]=statistics.mean(float(x[metric]) for x in part)
+        r.update(peak_rss_bytes=max(int(x['peak_rss_bytes']) for x in part),metrics_paths=json.dumps([x['metrics_path'] for x in part]))
         aggregate.append(r)
     table(folder/'formal-aggregate.csv',aggregate)
     curves=[];equal=[];coverage=[]
     for c in plan['cases']:
         for v in c['variants']:
             part=[r for r in aggregate if (r['dataset'],r['quantizer'],r['variant'])==(c['dataset'],c['quantizer'],v['name'])]
-            for policy in [aggregation,'extrema']:
-                local=[dict(r,qps=r['qps'] if policy==aggregation else r['qps_max' if v['role']=='remora' else 'qps_min']) for r in part]
-                for metric in ['qps','p50_ms','p95_ms','p99_ms']:
-                    points=dense_points(local,metric,metric=='qps',c['recall_floor'])
-                    for point in points:curves.append(dict(point,plot_metric=metric,plot_policy=policy,
-                        latency_policy=aggregation+' across repeats at the selected configuration'))
-                for target in sorted(t for t in set([c['recall_floor']]+p['targets']) if t>=c['recall_floor']):
-                    eligible=[r for r in local if r['recall_at_10']>=target]
-                    if eligible:
-                        best=max(eligible,key=lambda r:(r['qps'],-r['beam'],-r['rerank']))
-                        equal.append(dict(best,target_recall=target,policy=policy,achieved=True))
-                    else:equal.append(dict(dataset=c['dataset'],quantizer=c['quantizer'],variant=v['name'],role=v['role'],
-                        target_recall=target,policy=policy,achieved=False,timing_mode=p['timing_mode']))
+            for metric in ['qps','p50_ms','p95_ms','p99_ms']:
+                points=dense_points(part,metric,metric=='qps',c['recall_floor'])
+                for point in points:curves.append(dict(point,plot_metric=metric,plot_policy=aggregation,
+                    latency_policy='mean across three repeats at the selected configuration'))
+            for target in sorted(t for t in set([c['recall_floor']]+p['targets']) if t>=c['recall_floor']):
+                eligible=[r for r in part if r['recall_at_10']>=target]
+                if eligible:
+                    best=max(eligible,key=lambda r:(r['qps'],-r['beam'],-r['rerank']))
+                    equal.append(dict(best,target_recall=target,policy=aggregation,achieved=True))
+                else:equal.append(dict(dataset=c['dataset'],quantizer=c['quantizer'],variant=v['name'],role=v['role'],
+                    target_recall=target,policy=aggregation,achieved=False,timing_mode=p['timing_mode']))
             if part:
                 maximum=max(r['recall_at_10'] for r in part)
                 for percent in range(math.ceil(c['recall_floor']*100-1e-8),min(99,int(maximum*100))+1):
@@ -125,13 +122,12 @@ def report(output,aggregation='mean'):
             for b in enhanced:
                 selected={(r['variant'],r['target_recall'],r['policy']):r for r in equal if r['dataset']==c['dataset'] and r['quantizer']==c['quantizer']}
                 for target in sorted(t for t in set([c['recall_floor']]+p['targets']) if t>=c['recall_floor']):
-                    for policy in [aggregation,'extrema']:
-                        x,y=[selected.get((v['name'],target,policy)) for v in [a,b]]
-                        if x and y and x['achieved'] and y['achieved']:
-                            speed.append(dict(dataset=c['dataset'],quantizer=c['quantizer'],baseline=a['name'],remora=b['name'],target_recall=target,
-                                policy=policy,timing_mode=p['timing_mode'],baseline_QPS=x['qps'],remora_QPS=y['qps'],speedup=y['qps']/x['qps'],
-                                baseline_P95_ms=x['p95_ms'],remora_P95_ms=y['p95_ms'],baseline_recall=x['recall_at_10'],remora_recall=y['recall_at_10'],
-                                baseline_beam=x['beam'],baseline_rerank=x['rerank'],remora_beam=y['beam'],remora_rerank=y['rerank']))
+                    x,y=[selected.get((v['name'],target,aggregation)) for v in [a,b]]
+                    if x and y and x['achieved'] and y['achieved']:
+                        speed.append(dict(dataset=c['dataset'],quantizer=c['quantizer'],baseline=a['name'],remora=b['name'],target_recall=target,
+                            policy=aggregation,timing_mode=p['timing_mode'],baseline_QPS=x['qps'],remora_QPS=y['qps'],speedup=y['qps']/x['qps'],
+                            baseline_P95_ms=x['p95_ms'],remora_P95_ms=y['p95_ms'],baseline_recall=x['recall_at_10'],remora_recall=y['recall_at_10'],
+                            baseline_beam=x['beam'],baseline_rerank=x['rerank'],remora_beam=y['beam'],remora_rerank=y['rerank']))
     table(folder/'speedup.csv',speed);table(folder/'memory-index.csv',memory_rows(root,measured))
     summaries=[];grouped=collections.defaultdict(list)
     for r in speed:grouped[(r['dataset'],r['quantizer'],r['baseline'],r['remora'],r['policy'],r['timing_mode'])].append(r)
@@ -161,7 +157,7 @@ def matched_visits(output,low=.888,high=.902,qps_gap=.05,band_1b=(.698,.702),agg
                         x,y=float(a['qps']),float(b['qps']);gap=abs(x-y)/((x+y)/2)
                         if gap>qps_gap:continue
                         reduction=100*(1-float(b['visited'])/float(a['visited']))
-                        row=dict(dataset=dataset,quantizer=quantizer,baseline=av,remora=bv,timing_mode=mode,recall_low=lo,recall_high=hi,
+                        row=dict(dataset=dataset,quantizer=quantizer,baseline=av,remora=bv,timing_mode=mode,repeat_aggregation=aggregation,recall_low=lo,recall_high=hi,
                             baseline_QPS=x,remora_QPS=y,qps_gap_fraction=gap,baseline_recall=a['recall_at_10'],remora_recall=b['recall_at_10'],
                             baseline_visited=float(a['visited']),remora_visited=float(b['visited']),visited_reduction_percent=reduction,
                             baseline_beam=a['beam'],baseline_rerank=a['rerank'],remora_beam=b['beam'],remora_rerank=b['rerank'],status='MATCHED')
