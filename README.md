@@ -90,10 +90,10 @@ Reuse the prepared embeddings when available. For newly extracted embeddings, re
 
 ### Arrange the Files
 
-The examples use T2I-1M with OPQ-PQ:
+The examples use T2I-1B with OPQ-PQ:
 
 ```text
-data/T2I-1M/
+data/T2I-1B/
   base.fbin
   query.build.fbin
   query.train-validation.fbin
@@ -108,21 +108,6 @@ An `fbin` matrix starts with the row count and dimension as little-endian `uint3
 
 Use `query.build.fbin` for graph construction and cache profiling. Put residual-training queries first in `query.train-validation.fbin`, followed by validation queries. The default split is **4,096 training + 1,024 validation queries**. Keep `query.test.fbin` held out. Its ground truth must be computed from the original FP32 gallery. Construction neighbors are computed from primary reconstructions in the next module.
 
-### Prepare the Primary Representation
-
-Train and encode the primary quantizer with its corresponding implementation, then provide artifacts in the supported export format:
-
-| Primary | Training config: `method` | Native flag: `--primary-kind` | Model and code format |
-|---|---|---|---|
-| OPQ-PQ | `opq-pq` | `opq-pq` | `GPRIM01` / `GPCOD01` |
-| QAQ | `qaq` | `qaq` | `GPRIM01` / `GPCOD01` |
-| Extended RaBitQ | `rabitq` | `extended-rabitq` | `RBQROAR1` |
-| SAQ | `saq` | `saq` | SAQ model / `SAQCODE1` |
-| LeanVec-OOD | `leanvec-ood` | `leanvec-ood` | `GPRIM01` / `GPCOD01` |
-
-For RaBitQ, the model and code paths normally point to the same artifact. SAQ residual training additionally requires its validated scorer-space reconstruction through `scorer_reconstruction` in the training config.
-
-Edit [configs/train.json](configs/train.json) and [configs/performance.json](configs/performance.json) for your files. JSON paths are resolved relative to the config file. Both examples reference the same primary artifacts and generated graph.
 
 ## 3. Graph Construction
 
@@ -133,11 +118,11 @@ Reuse a compatible graph or run the steps below. The example builds one primary 
 ```bash
 method/build/remora_primary_export \
   --primary-kind opq-pq \
-  --primary-model data/T2I-1M/primary/opq-pq/model.bin \
-  --primary-codes data/T2I-1M/primary/opq-pq/codes.bin \
-  --queries data/T2I-1M/query.build.fbin \
-  --out-base work/T2I-1M/opq-pq/graph/base.scorer.fbin \
-  --out-queries work/T2I-1M/opq-pq/graph/queries.scorer.fbin \
+  --primary-model data/T2I-1B/primary/opq-pq/model.bin \
+  --primary-codes data/T2I-1B/primary/opq-pq/codes.bin \
+  --queries data/T2I-1B/query.build.fbin \
+  --out-base work/T2I-1B/opq-pq/graph/base.scorer.fbin \
+  --out-queries work/T2I-1B/opq-pq/graph/queries.scorer.fbin \
   --threads 32
 ```
 
@@ -145,11 +130,11 @@ method/build/remora_primary_export \
 
 ```bash
 remora knn --backend gpu \
-  --base work/T2I-1M/opq-pq/graph/base.scorer.fbin \
-  --queries work/T2I-1M/opq-pq/graph/queries.scorer.fbin \
+  --base work/T2I-1B/opq-pq/graph/base.scorer.fbin \
+  --queries work/T2I-1B/opq-pq/graph/queries.scorer.fbin \
   --topk 100 --devices 0 1 2 3 4 5 6 7 \
   --threads 8 --block-rows 64000000 --query-batch-size 1024 \
-  --output work/T2I-1M/opq-pq/graph/knn
+  --output work/T2I-1B/opq-pq/graph/knn
 ```
 
 Database blocks are distributed across the selected GPUs. Each GPU computes FP32 scores and retains local top-100 candidates. The CPU merges them across GPUs and blocks to obtain global construction neighbors. Set `--devices` for the available GPUs. The original GPU scanner reserves 96 GiB of host-memory headroom; adjust `--min-headroom-gib` for the machine and workload.
@@ -161,20 +146,20 @@ For CPU preprocessing, use `--backend cpu --threads 32` and omit `--devices`. Bo
 Read the construction-query count from the file header, then build the graph:
 
 ```bash
-REMORA_BUILD_QUERY_COUNT=$(python -c 'import struct; print(struct.unpack("<I", open("data/T2I-1M/query.build.fbin", "rb").read(4))[0])')
+REMORA_BUILD_QUERY_COUNT=$(python -c 'import struct; print(struct.unpack("<I", open("data/T2I-1B/query.build.fbin", "rb").read(4))[0])')
 
 method/build/remora_graph_build \
   --primary-kind opq-pq \
-  --primary-model data/T2I-1M/primary/opq-pq/model.bin \
-  --primary-codes data/T2I-1M/primary/opq-pq/codes.bin \
-  --queries data/T2I-1M/query.build.fbin \
+  --primary-model data/T2I-1B/primary/opq-pq/model.bin \
+  --primary-codes data/T2I-1B/primary/opq-pq/codes.bin \
+  --queries data/T2I-1B/query.build.fbin \
   --query-start 0 --query-limit "$REMORA_BUILD_QUERY_COUNT" \
-  --knn work/T2I-1M/opq-pq/graph/knn/knn.ids.ibin \
+  --knn work/T2I-1B/opq-pq/graph/knn/knn.ids.ibin \
   --topk 100 --M_pjbp 40 --L_pjpq 500 --threads 32 \
   --disable-ji \
-  --projected-checkpoint-dir work/T2I-1M/opq-pq/graph/checkpoint \
-  --graph work/T2I-1M/opq-pq/graph/primary.graph \
-  --summary work/T2I-1M/opq-pq/graph/build-summary.json
+  --projected-checkpoint-dir work/T2I-1B/opq-pq/graph/checkpoint \
+  --graph work/T2I-1B/opq-pq/graph/primary.graph \
+  --summary work/T2I-1B/opq-pq/graph/build-summary.json
 ```
 
 The builder links auxiliary queries to database vectors, projects through query nodes, and performs RoarGraph's enhancement stage. It saves the resulting entry point and adjacency. The workflow applies no separate entry-point replacement or post-build repair. Graph recovery restores the completed projection and restarts enhancement. See [Graph Construction Details](method/docs/GRAPH_BUILD.md).
@@ -186,7 +171,7 @@ The builder links auxiliary queries to database vectors, projects through query 
 ```bash
 remora train \
   --config configs/train.json \
-  --output work/T2I-1M/opq-pq/remora \
+  --output work/T2I-1B/opq-pq/remora \
   --native-dir method/build
 ```
 
@@ -197,8 +182,8 @@ The packaged default is **Full/fixed-R**: the alignment stays fixed and the addi
 ### Encode the Database
 
 ```bash
-remora encode --training-root work/T2I-1M/opq-pq/remora
-remora inspect --model work/T2I-1M/opq-pq/remora/deployment/model.npz
+remora encode --training-root work/T2I-1B/opq-pq/remora
+remora inspect --model work/T2I-1B/opq-pq/remora/deployment/model.npz
 ```
 
 Deployment produces `model.npz`, `online.bin`, and `side.bin`. At 64 bits, the code file has a 48-byte header plus eight bytes per vector. Shared transforms and codebooks are stored separately. Encoding resumes from completed batches.
@@ -208,14 +193,14 @@ Deployment produces `model.npz`, `online.bin`, and `side.bin`. At 64 bits, the c
 ```bash
 method/build/remora_search \
   --primary-kind opq-pq \
-  --primary-model data/T2I-1M/primary/opq-pq/model.bin \
-  --primary-codes data/T2I-1M/primary/opq-pq/codes.bin \
-  --graph work/T2I-1M/opq-pq/graph/primary.graph \
-  --base data/T2I-1M/base.fbin --queries data/T2I-1M/query.test.fbin \
-  --ji-model work/T2I-1M/opq-pq/remora/deployment/online.bin \
-  --ji-codes work/T2I-1M/opq-pq/remora/deployment/side.bin \
+  --primary-model data/T2I-1B/primary/opq-pq/model.bin \
+  --primary-codes data/T2I-1B/primary/opq-pq/codes.bin \
+  --graph work/T2I-1B/opq-pq/graph/primary.graph \
+  --base data/T2I-1B/base.fbin --queries data/T2I-1B/query.test.fbin \
+  --ji-model work/T2I-1B/opq-pq/remora/deployment/online.bin \
+  --ji-codes work/T2I-1B/opq-pq/remora/deployment/side.bin \
   --beam 200 --topk 10 --rerank 100 --threads 8 \
-  --output work/T2I-1M/opq-pq/search/remora
+  --output work/T2I-1B/opq-pq/search/remora
 ```
 
 This writes result IDs and scores. Set `--rerank 0` for compressed-only retrieval. For Vanilla, omit the two `--ji-*` options and use a separate output prefix. Both variants search the same graph.
@@ -232,7 +217,7 @@ remora-bench plan --config configs/performance.json --native-dir performance/bui
 remora-bench run \
   --config configs/performance.json \
   --native-dir performance/build \
-  --output work/T2I-1M/opq-pq/performance
+  --output work/T2I-1B/opq-pq/performance
 ```
 
 The default grid covers beam widths 20–200 in steps of 5 and 250–2000 in steps of 50. Reranking depths are 0 and 10–200 in steps of 5. Screening selects measured frontier and recall-bin representatives for formal runs. Recall coverage is reported from actual measurements, with missing bins left explicit.
@@ -248,10 +233,10 @@ The optional `prepared` mode reports search after query-table preparation. It is
 ### Summarize and Plot
 
 ```bash
-remora-bench report --root work/T2I-1M/opq-pq/performance
-remora-bench plot --root work/T2I-1M/opq-pq/performance --policy median
-remora-bench plot --root work/T2I-1M/opq-pq/performance --policy extrema
-remora-bench matched-visits --root work/T2I-1M/opq-pq/performance
+remora-bench report --root work/T2I-1B/opq-pq/performance
+remora-bench plot --root work/T2I-1B/opq-pq/performance --policy median
+remora-bench plot --root work/T2I-1B/opq-pq/performance --policy extrema
+remora-bench matched-visits --root work/T2I-1B/opq-pq/performance
 ```
 
 Reports contain Recall@10, QPS, P50/P95/P99 latency, visited/expanded nodes, cache hits, SSD reads, actual index bytes, and peak RSS in **GiB**. Figures show QPS–Recall, latency–Recall, and memory composition. Equal-recall speedups select measured configurations without interpolation.
@@ -261,7 +246,7 @@ The median policy summarizes repeats. The extrema policy uses minimum Vanilla QP
 ### Monitor Progress
 
 ```bash
-watch -n 10 remora-bench status --root work/T2I-1M/opq-pq/performance
+watch -n 10 remora-bench status --root work/T2I-1B/opq-pq/performance
 ```
 
 Rerun the same command to reuse completed points. Each session stores its command, log, memory allocation, raw measurements, and completion markers. For all datasets and quantizers, add cases to the config or adapt the [seven-dataset configuration template](performance/configs/current-server.json).
