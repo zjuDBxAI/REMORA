@@ -209,7 +209,11 @@ This writes result IDs and scores. Set `--rerank 0` for compressed-only retrieva
 
 ### Configure and Run
 
-The shared [evaluation config](configs/performance.json) compares Vanilla with the model produced above. The default protocol uses **eight query workers, 256 GiB, 100 warm-up queries, 10,000 measured queries, and three formal repeats**. Screening uses 2,000 queries.
+Follow the experimental setup in [REMORA.pdf, Section 6.1](REMORA.pdf#page=9). The paper evaluates T2I-1M, WebVid-2.5M, RS5M, LAION-10M, T2I-100M, and T2I-1B on Ubuntu 24.04.1 LTS with two Intel Xeon Platinum 8558 processors and NVMe SSD storage.
+
+Online retrieval uses **eight query workers on a fixed set of eight physical cores**, with one query per worker and no intra-query parallelism. Each search process has a **256 GiB memory budget** and evaluates **10,000 held-out test queries**. Run methods sequentially, without concurrent training, encoding, graph construction, or other retrieval benchmarks from the pipeline. Repeat each configuration three times.
+
+Configure the primary quantizer and its REMORA variant in [configs/performance.json](configs/performance.json). Controlled comparisons keep the primary representation, graph topology, query splits, entry point, stopping rule, and search parameter grid fixed. Test queries are excluded from training, graph construction, and cache-content selection.
 
 ```bash
 remora-bench plan --config configs/performance.json --native-dir performance/build
@@ -220,28 +224,27 @@ remora-bench run \
   --output work/T2I-1B/opq-pq/performance
 ```
 
-The default grid covers beam widths 20–200 in steps of 5 and 250–2000 in steps of 50. Reranking depths are 0 and 10–200 in steps of 5. Screening selects measured frontier and recall-bin representatives for formal runs. Recall coverage is reported from actual measurements, with missing bins left explicit.
+For the end-to-end evaluation in Section 6.2, sweep beam capacity `L` and reranking depth `R`. Evaluate compressed-only retrieval and FP32 reranking of the final beam's top-`R` candidates. At each Recall@10 target, select the fastest measured configuration meeting that target, without interpolation.
 
-The example caches all FP32 reranking vectors when they fit. For larger galleries, configure a profiled vector cache and graph placement using [Cache Configuration](performance/docs/CACHE.md). Cache sizes count toward the memory budget. The benchmark checks the process address-space limit and measured peak RSS; it does not create a system-wide RAM quota.
+Vanilla and REMORA use the same exact-reranking backend and cache policy. Keep graph adjacency in DRAM when it fits within the budget; otherwise, store it on SSD and cache it in DRAM. Configure graph placement and FP32-vector caching as described in [Cache Configuration](performance/docs/CACHE.md), including cache memory in the process budget.
 
 ### Timing and Metrics
 
-Default **full-query timing** includes primary preparation, residual projection and lookup tables, traversal, reranking I/O and scoring, final selection, and query-context cleanup. Loading and warm-up are excluded. QPS uses concurrent batch wall time. P50/P95/P99 use individual query durations. Phase timings are collected in separate diagnostic rounds. See [Timing Definitions](performance/docs/TIMING.md).
+Section 6.1 includes **lookup-table preparation, scoring, graph traversal, and candidate selection** in query timing. When exact reranking is enabled, timing also includes **FP32 vector I/O and exact scoring**. Ground-truth neighbors and exact reranking both use FP32 inner-product scores. Use `timing_mode: "online"` for this timing boundary.
 
-The optional `prepared` mode reports search after query-table preparation. It is labeled separately. The optimized performance kernels in this release target 64-bit residual codes.
+Report **Recall@10, QPS, and P95 latency**, together with the mean number of visited nodes per query, compressed-index size, and peak resident set size (RSS). The paper reports the mean across three runs of each configuration. The `median` plotting command below summarizes each configuration with its three-run median. See [Timing Definitions](performance/docs/TIMING.md) and [Report Definitions](performance/docs/REPORTS.md) for the native measurements and plotting statistics.
 
 ### Summarize and Plot
 
 ```bash
 remora-bench report --root work/T2I-1B/opq-pq/performance
 remora-bench plot --root work/T2I-1B/opq-pq/performance --policy median
-remora-bench plot --root work/T2I-1B/opq-pq/performance --policy extrema
 remora-bench matched-visits --root work/T2I-1B/opq-pq/performance
 ```
 
 Reports contain Recall@10, QPS, P50/P95/P99 latency, visited/expanded nodes, cache hits, SSD reads, actual index bytes, and peak RSS in **GiB**. Figures show QPS–Recall, latency–Recall, and memory composition. Equal-recall speedups select measured configurations without interpolation.
 
-The median policy summarizes repeats. The extrema policy uses minimum Vanilla QPS and maximum REMORA QPS and is explicitly labeled. See [Report Definitions](performance/docs/REPORTS.md).
+The figures use the median across repeats at each measured configuration. See [Report Definitions](performance/docs/REPORTS.md).
 
 ### Monitor Progress
 
