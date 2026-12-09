@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "scope": "documentation, example configuration and source-copy checks only; no training or formal experiment executed",
+  "readme_sections": [
+    "1. Environment Preparation",
+    "2. Dataset Preparation",
+    "3. Graph Construction",
+    "4. The REMORA Method",
+    "5. Performance Evaluation"
+  ],
+  "english": true,
+  "links_checked": 24,
+  "bash_blocks_checked": 12,
+  "copied_module_files_verified": 1615,
+  "method_and_performance_sources_unchanged": true,
+  "common_primary_and_graph_paths": true,
+  "training_outputs_match_evaluation_inputs": true,
+  "reference_readme": "https://github.com/SpatialVision/Pumpire",
+  "utc": "2026-12-09T05:22:33.852493+00:00",
+  "publication_note": "Public templates use portable paths; README adds repository clone and source-download links. Documentation checks are refreshed before publication."
+}

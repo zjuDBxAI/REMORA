@@ -1,0 +1,680 @@
+{
+  "status": "PASS",
+  "native_targets": [
+    "remora_benchmark",
+    "remora_cache_prepare",
+    "remora_graph_offsets"
+  ],
+  "synthetic_workflow": {
+    "status": "PASS",
+    "synthetic_only": true,
+    "performance_values_reportable": false,
+    "cases": [
+      {
+        "mode": "online",
+        "configs": 12,
+        "resume": true,
+        "median_and_latency_percentiles": true,
+        "separate_phase_timing": true,
+        "memory_bytes_and_GiB": true,
+        "plotting": true
+      },
+      {
+        "mode": "prepared",
+        "configs": 12,
+        "resume": true,
+        "median_and_latency_percentiles": true,
+        "separate_phase_timing": true,
+        "memory_bytes_and_GiB": true,
+        "plotting": true
+      }
+    ],
+    "online_prepared_ids_scores_equal": true,
+    "original_frozen_binary_ids_scores_traversal_equal": true,
+    "profiled_vector_cache_and_SSD_graph": true,
+    "neutral_cache_provenance_validated": true,
+    "old_full_query_experiment_resumed": false,
+    "seconds": 3.795991928782314,
+    "zero_vector_cache_validated": true
+  },
+  "five_primary_families": {
+    "status": "PASS",
+    "checks": [
+      {
+        "quantizer": "opq-pq",
+        "variant": "vanilla",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      },
+      {
+        "quantizer": "opq-pq",
+        "variant": "remora",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      },
+      {
+        "quantizer": "extended-rabitq",
+        "variant": "vanilla",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      },
+      {
+        "quantizer": "extended-rabitq",
+        "variant": "remora",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      },
+      {
+        "quantizer": "saq",
+        "variant": "vanilla",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      },
+      {
+        "quantizer": "saq",
+        "variant": "remora",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      },
+      {
+        "quantizer": "qaq",
+        "variant": "vanilla",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      },
+      {
+        "quantizer": "qaq",
+        "variant": "remora",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      },
+      {
+        "quantizer": "leanvec-ood",
+        "variant": "vanilla",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      },
+      {
+        "quantizer": "leanvec-ood",
+        "variant": "remora",
+        "ids_scores_bitwise_equal": true,
+        "traversal_equal": true
+      }
+    ],
+    "queries_per_check": 10,
+    "performance_values_reportable": false,
+    "source_suite_resumed": false,
+    "seconds": 2.80021402426064
+  },
+  "existing_input_catalogue": {
+    "status": "PASS",
+    "cases": 35,
+    "variants": 70,
+    "query_execution": false,
+    "checks": [
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "opq-pq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "opq-pq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "extended-rabitq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "extended-rabitq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "saq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "saq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "qaq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "qaq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "leanvec-ood",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "LAION-10M",
+        "quantizer": "leanvec-ood",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "opq-pq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "opq-pq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "extended-rabitq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "extended-rabitq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "saq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "saq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "qaq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "qaq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "leanvec-ood",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "RS5M",
+        "quantizer": "leanvec-ood",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "opq-pq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "opq-pq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "extended-rabitq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "extended-rabitq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "saq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "saq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "qaq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "qaq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "leanvec-ood",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-100M",
+        "quantizer": "leanvec-ood",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "opq-pq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "opq-pq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "extended-rabitq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "extended-rabitq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "saq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "saq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "qaq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "qaq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "leanvec-ood",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-10M",
+        "quantizer": "leanvec-ood",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "opq-pq",
+        "variant": "vanilla",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "opq-pq",
+        "variant": "remora",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "extended-rabitq",
+        "variant": "vanilla",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "extended-rabitq",
+        "variant": "remora",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "saq",
+        "variant": "vanilla",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "saq",
+        "variant": "remora",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "qaq",
+        "variant": "vanilla",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "qaq",
+        "variant": "remora",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "leanvec-ood",
+        "variant": "vanilla",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1B",
+        "quantizer": "leanvec-ood",
+        "variant": "remora",
+        "cache_mode": "profiled-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "opq-pq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "opq-pq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "extended-rabitq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "extended-rabitq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "saq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "saq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "qaq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "qaq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "leanvec-ood",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "T2I-1M",
+        "quantizer": "leanvec-ood",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "opq-pq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "opq-pq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "extended-rabitq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "extended-rabitq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "saq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "saq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "qaq",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "qaq",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "leanvec-ood",
+        "variant": "vanilla",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      },
+      {
+        "dataset": "WebVid-2.5M",
+        "quantizer": "leanvec-ood",
+        "variant": "remora",
+        "cache_mode": "all-fp32",
+        "status": "PASS",
+        "error": null
+      }
+    ]
+  },
+  "installation": "wheel installed in an independent target; installed commands verified",
+  "old_experiments_resumed": false,
+  "utc": "2026-12-04T13:55:48.169443+00:00"
+}

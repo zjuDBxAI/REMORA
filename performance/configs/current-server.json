@@ -1,0 +1,1127 @@
+{
+  "native_directory": "../build",
+  "protocol": {
+    "timing_mode": "online",
+    "threads": 8,
+    "cpus": null,
+    "memory_limit_gib": 256,
+    "reserve_gib": 8,
+    "queries": 10000,
+    "screen_queries": 2000,
+    "warmup_queries": 100,
+    "repeats": 3,
+    "selection": "percent-frontiers",
+    "lock_memory": false
+  },
+  "grid": {
+    "preset": "short-dense"
+  },
+  "cases": [
+    {
+      "dataset": "LAION-10M",
+      "quantizer": "opq-pq",
+      "primary_kind": "opq-pq",
+      "base": "../../data/LAION-10M/base.fbin",
+      "graph": "../../work/LAION-10M/opq-pq/graph/primary.graph",
+      "model": "../../data/LAION-10M/primary/opq-pq/model.bin",
+      "codes": "../../data/LAION-10M/primary/opq-pq/codes.bin",
+      "queries": "../../data/LAION-10M/query.test.fbin",
+      "truth": "../../data/LAION-10M/truth.top100.ibin",
+      "cache_queries": "../../data/LAION-10M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/LAION-10M/opq-pq/remora/deployment/online.bin",
+          "ji_codes": "../../work/LAION-10M/opq-pq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "LAION-10M",
+      "quantizer": "extended-rabitq",
+      "primary_kind": "extended-rabitq",
+      "base": "../../data/LAION-10M/base.fbin",
+      "graph": "../../work/LAION-10M/extended-rabitq/graph/primary.graph",
+      "model": "../../data/LAION-10M/primary/extended-rabitq/codes.bin",
+      "codes": "../../data/LAION-10M/primary/extended-rabitq/codes.bin",
+      "queries": "../../data/LAION-10M/query.test.fbin",
+      "truth": "../../data/LAION-10M/truth.top100.ibin",
+      "cache_queries": "../../data/LAION-10M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/LAION-10M/extended-rabitq/remora/deployment/online.bin",
+          "ji_codes": "../../work/LAION-10M/extended-rabitq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "LAION-10M",
+      "quantizer": "saq",
+      "primary_kind": "saq",
+      "base": "../../data/LAION-10M/base.fbin",
+      "graph": "../../work/LAION-10M/saq/graph/primary.graph",
+      "model": "../../data/LAION-10M/primary/saq/model.bin",
+      "codes": "../../data/LAION-10M/primary/saq/codes.bin",
+      "queries": "../../data/LAION-10M/query.test.fbin",
+      "truth": "../../data/LAION-10M/truth.top100.ibin",
+      "cache_queries": "../../data/LAION-10M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/LAION-10M/saq/remora/deployment/online.bin",
+          "ji_codes": "../../work/LAION-10M/saq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "LAION-10M",
+      "quantizer": "qaq",
+      "primary_kind": "qaq",
+      "base": "../../data/LAION-10M/base.fbin",
+      "graph": "../../work/LAION-10M/qaq/graph/primary.graph",
+      "model": "../../data/LAION-10M/primary/qaq/model.bin",
+      "codes": "../../data/LAION-10M/primary/qaq/codes.bin",
+      "queries": "../../data/LAION-10M/query.test.fbin",
+      "truth": "../../data/LAION-10M/truth.top100.ibin",
+      "cache_queries": "../../data/LAION-10M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/LAION-10M/qaq/remora/deployment/online.bin",
+          "ji_codes": "../../work/LAION-10M/qaq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "LAION-10M",
+      "quantizer": "leanvec-ood",
+      "primary_kind": "leanvec-ood",
+      "base": "../../data/LAION-10M/base.fbin",
+      "graph": "../../work/LAION-10M/leanvec-ood/graph/primary.graph",
+      "model": "../../data/LAION-10M/primary/leanvec-ood/model.bin",
+      "codes": "../../data/LAION-10M/primary/leanvec-ood/codes.bin",
+      "queries": "../../data/LAION-10M/query.test.fbin",
+      "truth": "../../data/LAION-10M/truth.top100.ibin",
+      "cache_queries": "../../data/LAION-10M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/LAION-10M/leanvec-ood/remora/deployment/online.bin",
+          "ji_codes": "../../work/LAION-10M/leanvec-ood/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "RS5M",
+      "quantizer": "opq-pq",
+      "primary_kind": "opq-pq",
+      "base": "../../data/RS5M/base.fbin",
+      "graph": "../../work/RS5M/opq-pq/graph/primary.graph",
+      "model": "../../data/RS5M/primary/opq-pq/model.bin",
+      "codes": "../../data/RS5M/primary/opq-pq/codes.bin",
+      "queries": "../../data/RS5M/query.test.fbin",
+      "truth": "../../data/RS5M/truth.top100.ibin",
+      "cache_queries": "../../data/RS5M/query.build.fbin",
+      "profile_queries": 482719,
+      "recall_floor": 0.8,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/RS5M/opq-pq/remora/deployment/online.bin",
+          "ji_codes": "../../work/RS5M/opq-pq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "RS5M",
+      "quantizer": "extended-rabitq",
+      "primary_kind": "extended-rabitq",
+      "base": "../../data/RS5M/base.fbin",
+      "graph": "../../work/RS5M/extended-rabitq/graph/primary.graph",
+      "model": "../../data/RS5M/primary/extended-rabitq/codes.bin",
+      "codes": "../../data/RS5M/primary/extended-rabitq/codes.bin",
+      "queries": "../../data/RS5M/query.test.fbin",
+      "truth": "../../data/RS5M/truth.top100.ibin",
+      "cache_queries": "../../data/RS5M/query.build.fbin",
+      "profile_queries": 482719,
+      "recall_floor": 0.8,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/RS5M/extended-rabitq/remora/deployment/online.bin",
+          "ji_codes": "../../work/RS5M/extended-rabitq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "RS5M",
+      "quantizer": "saq",
+      "primary_kind": "saq",
+      "base": "../../data/RS5M/base.fbin",
+      "graph": "../../work/RS5M/saq/graph/primary.graph",
+      "model": "../../data/RS5M/primary/saq/model.bin",
+      "codes": "../../data/RS5M/primary/saq/codes.bin",
+      "queries": "../../data/RS5M/query.test.fbin",
+      "truth": "../../data/RS5M/truth.top100.ibin",
+      "cache_queries": "../../data/RS5M/query.build.fbin",
+      "profile_queries": 482719,
+      "recall_floor": 0.8,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/RS5M/saq/remora/deployment/online.bin",
+          "ji_codes": "../../work/RS5M/saq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "RS5M",
+      "quantizer": "qaq",
+      "primary_kind": "qaq",
+      "base": "../../data/RS5M/base.fbin",
+      "graph": "../../work/RS5M/qaq/graph/primary.graph",
+      "model": "../../data/RS5M/primary/qaq/model.bin",
+      "codes": "../../data/RS5M/primary/qaq/codes.bin",
+      "queries": "../../data/RS5M/query.test.fbin",
+      "truth": "../../data/RS5M/truth.top100.ibin",
+      "cache_queries": "../../data/RS5M/query.build.fbin",
+      "profile_queries": 482719,
+      "recall_floor": 0.8,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/RS5M/qaq/remora/deployment/online.bin",
+          "ji_codes": "../../work/RS5M/qaq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "RS5M",
+      "quantizer": "leanvec-ood",
+      "primary_kind": "leanvec-ood",
+      "base": "../../data/RS5M/base.fbin",
+      "graph": "../../work/RS5M/leanvec-ood/graph/primary.graph",
+      "model": "../../data/RS5M/primary/leanvec-ood/model.bin",
+      "codes": "../../data/RS5M/primary/leanvec-ood/codes.bin",
+      "queries": "../../data/RS5M/query.test.fbin",
+      "truth": "../../data/RS5M/truth.top100.ibin",
+      "cache_queries": "../../data/RS5M/query.build.fbin",
+      "profile_queries": 482719,
+      "recall_floor": 0.8,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/RS5M/leanvec-ood/remora/deployment/online.bin",
+          "ji_codes": "../../work/RS5M/leanvec-ood/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-100M",
+      "quantizer": "opq-pq",
+      "primary_kind": "opq-pq",
+      "base": "../../data/T2I-100M/base.fbin",
+      "graph": "../../work/T2I-100M/opq-pq/graph/primary.graph",
+      "model": "../../data/T2I-100M/primary/opq-pq/model.bin",
+      "codes": "../../data/T2I-100M/primary/opq-pq/codes.bin",
+      "queries": "../../data/T2I-100M/query.test.fbin",
+      "truth": "../../data/T2I-100M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-100M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-100M/opq-pq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-100M/opq-pq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-100M",
+      "quantizer": "extended-rabitq",
+      "primary_kind": "extended-rabitq",
+      "base": "../../data/T2I-100M/base.fbin",
+      "graph": "../../work/T2I-100M/extended-rabitq/graph/primary.graph",
+      "model": "../../data/T2I-100M/primary/extended-rabitq/codes.bin",
+      "codes": "../../data/T2I-100M/primary/extended-rabitq/codes.bin",
+      "queries": "../../data/T2I-100M/query.test.fbin",
+      "truth": "../../data/T2I-100M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-100M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-100M/extended-rabitq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-100M/extended-rabitq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-100M",
+      "quantizer": "saq",
+      "primary_kind": "saq",
+      "base": "../../data/T2I-100M/base.fbin",
+      "graph": "../../work/T2I-100M/saq/graph/primary.graph",
+      "model": "../../data/T2I-100M/primary/saq/model.bin",
+      "codes": "../../data/T2I-100M/primary/saq/codes.bin",
+      "queries": "../../data/T2I-100M/query.test.fbin",
+      "truth": "../../data/T2I-100M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-100M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-100M/saq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-100M/saq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-100M",
+      "quantizer": "qaq",
+      "primary_kind": "qaq",
+      "base": "../../data/T2I-100M/base.fbin",
+      "graph": "../../work/T2I-100M/qaq/graph/primary.graph",
+      "model": "../../data/T2I-100M/primary/qaq/model.bin",
+      "codes": "../../data/T2I-100M/primary/qaq/codes.bin",
+      "queries": "../../data/T2I-100M/query.test.fbin",
+      "truth": "../../data/T2I-100M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-100M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-100M/qaq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-100M/qaq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-100M",
+      "quantizer": "leanvec-ood",
+      "primary_kind": "leanvec-ood",
+      "base": "../../data/T2I-100M/base.fbin",
+      "graph": "../../work/T2I-100M/leanvec-ood/graph/primary.graph",
+      "model": "../../data/T2I-100M/primary/leanvec-ood/model.bin",
+      "codes": "../../data/T2I-100M/primary/leanvec-ood/codes.bin",
+      "queries": "../../data/T2I-100M/query.test.fbin",
+      "truth": "../../data/T2I-100M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-100M/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-100M/leanvec-ood/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-100M/leanvec-ood/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-10M",
+      "quantizer": "opq-pq",
+      "primary_kind": "opq-pq",
+      "base": "../../data/T2I-10M/base.fbin",
+      "graph": "../../work/T2I-10M/opq-pq/graph/primary.graph",
+      "model": "../../data/T2I-10M/primary/opq-pq/model.bin",
+      "codes": "../../data/T2I-10M/primary/opq-pq/codes.bin",
+      "queries": "../../data/T2I-10M/query.test.fbin",
+      "truth": "../../data/T2I-10M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-10M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-10M/opq-pq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-10M/opq-pq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-10M",
+      "quantizer": "extended-rabitq",
+      "primary_kind": "extended-rabitq",
+      "base": "../../data/T2I-10M/base.fbin",
+      "graph": "../../work/T2I-10M/extended-rabitq/graph/primary.graph",
+      "model": "../../data/T2I-10M/primary/extended-rabitq/codes.bin",
+      "codes": "../../data/T2I-10M/primary/extended-rabitq/codes.bin",
+      "queries": "../../data/T2I-10M/query.test.fbin",
+      "truth": "../../data/T2I-10M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-10M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-10M/extended-rabitq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-10M/extended-rabitq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-10M",
+      "quantizer": "saq",
+      "primary_kind": "saq",
+      "base": "../../data/T2I-10M/base.fbin",
+      "graph": "../../work/T2I-10M/saq/graph/primary.graph",
+      "model": "../../data/T2I-10M/primary/saq/model.bin",
+      "codes": "../../data/T2I-10M/primary/saq/codes.bin",
+      "queries": "../../data/T2I-10M/query.test.fbin",
+      "truth": "../../data/T2I-10M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-10M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-10M/saq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-10M/saq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-10M",
+      "quantizer": "qaq",
+      "primary_kind": "qaq",
+      "base": "../../data/T2I-10M/base.fbin",
+      "graph": "../../work/T2I-10M/qaq/graph/primary.graph",
+      "model": "../../data/T2I-10M/primary/qaq/model.bin",
+      "codes": "../../data/T2I-10M/primary/qaq/codes.bin",
+      "queries": "../../data/T2I-10M/query.test.fbin",
+      "truth": "../../data/T2I-10M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-10M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-10M/qaq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-10M/qaq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-10M",
+      "quantizer": "leanvec-ood",
+      "primary_kind": "leanvec-ood",
+      "base": "../../data/T2I-10M/base.fbin",
+      "graph": "../../work/T2I-10M/leanvec-ood/graph/primary.graph",
+      "model": "../../data/T2I-10M/primary/leanvec-ood/model.bin",
+      "codes": "../../data/T2I-10M/primary/leanvec-ood/codes.bin",
+      "queries": "../../data/T2I-10M/query.test.fbin",
+      "truth": "../../data/T2I-10M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-10M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-10M/leanvec-ood/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-10M/leanvec-ood/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1B",
+      "quantizer": "opq-pq",
+      "primary_kind": "opq-pq",
+      "base": "../../data/T2I-1B/base.fbin",
+      "graph": "../../work/T2I-1B/opq-pq/graph/primary.graph",
+      "model": "../../data/T2I-1B/primary/opq-pq/model.bin",
+      "codes": "../../data/T2I-1B/primary/opq-pq/codes.bin",
+      "queries": "../../data/T2I-1B/query.test.fbin",
+      "truth": "../../data/T2I-1B/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1B/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "profiled-fp32",
+        "graph_storage": "resident",
+        "source": "../../work/T2I-1B/opq-pq/cache/vanilla"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline",
+          "cache": {
+            "source": "../../work/T2I-1B/opq-pq/cache/vanilla",
+            "adjacency_mib": 0,
+            "adjacency_source": "../../work/T2I-1B/opq-pq/cache/vanilla/adjacency"
+          }
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1B/opq-pq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1B/opq-pq/remora/deployment/side.bin",
+          "cache": {
+            "source": "../../work/T2I-1B/opq-pq/cache/remora",
+            "adjacency_mib": 0,
+            "adjacency_source": "../../work/T2I-1B/opq-pq/cache/remora/adjacency"
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1B",
+      "quantizer": "extended-rabitq",
+      "primary_kind": "extended-rabitq",
+      "base": "../../data/T2I-1B/base.fbin",
+      "graph": "../../work/T2I-1B/extended-rabitq/graph/primary.graph",
+      "model": "../../data/T2I-1B/primary/extended-rabitq/codes.bin",
+      "codes": "../../data/T2I-1B/primary/extended-rabitq/codes.bin",
+      "queries": "../../data/T2I-1B/query.test.fbin",
+      "truth": "../../data/T2I-1B/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1B/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "profiled-fp32",
+        "graph_storage": "resident",
+        "source": "../../work/T2I-1B/extended-rabitq/cache/vanilla"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline",
+          "cache": {
+            "source": "../../work/T2I-1B/extended-rabitq/cache/vanilla",
+            "adjacency_mib": 0,
+            "adjacency_source": "../../work/T2I-1B/extended-rabitq/cache/vanilla/adjacency"
+          }
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1B/extended-rabitq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1B/extended-rabitq/remora/deployment/side.bin",
+          "cache": {
+            "source": "../../work/T2I-1B/extended-rabitq/cache/remora",
+            "adjacency_mib": 0,
+            "adjacency_source": "../../work/T2I-1B/extended-rabitq/cache/remora/adjacency"
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1B",
+      "quantizer": "saq",
+      "primary_kind": "saq",
+      "base": "../../data/T2I-1B/base.fbin",
+      "graph": "../../work/T2I-1B/saq/graph/primary.graph",
+      "model": "../../data/T2I-1B/primary/saq/model.bin",
+      "codes": "../../data/T2I-1B/primary/saq/codes.bin",
+      "queries": "../../data/T2I-1B/query.test.fbin",
+      "truth": "../../data/T2I-1B/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1B/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "profiled-fp32",
+        "graph_storage": "disk",
+        "source": "../../work/T2I-1B/saq/cache/vanilla"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline",
+          "cache": {
+            "source": "../../work/T2I-1B/saq/cache/vanilla",
+            "adjacency_mib": 4096,
+            "adjacency_source": "../../work/T2I-1B/saq/cache/vanilla/adjacency"
+          }
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1B/saq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1B/saq/remora/deployment/side.bin",
+          "cache": {
+            "source": "../../work/T2I-1B/saq/cache/remora",
+            "adjacency_mib": 4096,
+            "adjacency_source": "../../work/T2I-1B/saq/cache/remora/adjacency"
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1B",
+      "quantizer": "qaq",
+      "primary_kind": "qaq",
+      "base": "../../data/T2I-1B/base.fbin",
+      "graph": "../../work/T2I-1B/qaq/graph/primary.graph",
+      "model": "../../data/T2I-1B/primary/qaq/model.bin",
+      "codes": "../../data/T2I-1B/primary/qaq/codes.bin",
+      "queries": "../../data/T2I-1B/query.test.fbin",
+      "truth": "../../data/T2I-1B/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1B/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "profiled-fp32",
+        "graph_storage": "resident",
+        "source": "../../work/T2I-1B/qaq/cache/vanilla"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline",
+          "cache": {
+            "source": "../../work/T2I-1B/qaq/cache/vanilla",
+            "adjacency_mib": 0,
+            "adjacency_source": "../../work/T2I-1B/qaq/cache/vanilla/adjacency"
+          }
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1B/qaq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1B/qaq/remora/deployment/side.bin",
+          "cache": {
+            "source": "../../work/T2I-1B/qaq/cache/remora",
+            "adjacency_mib": 0,
+            "adjacency_source": "../../work/T2I-1B/qaq/cache/remora/adjacency"
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1B",
+      "quantizer": "leanvec-ood",
+      "primary_kind": "leanvec-ood",
+      "base": "../../data/T2I-1B/base.fbin",
+      "graph": "../../work/T2I-1B/leanvec-ood/graph/primary.graph",
+      "model": "../../data/T2I-1B/primary/leanvec-ood/model.bin",
+      "codes": "../../data/T2I-1B/primary/leanvec-ood/codes.bin",
+      "queries": "../../data/T2I-1B/query.test.fbin",
+      "truth": "../../data/T2I-1B/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1B/query.build.fbin",
+      "profile_queries": 1000000,
+      "recall_floor": 0.5,
+      "cache": {
+        "mode": "profiled-fp32",
+        "graph_storage": "resident",
+        "source": "../../work/T2I-1B/leanvec-ood/cache/vanilla"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline",
+          "cache": {
+            "source": "../../work/T2I-1B/leanvec-ood/cache/vanilla",
+            "adjacency_mib": 0,
+            "adjacency_source": "../../work/T2I-1B/leanvec-ood/cache/vanilla/adjacency"
+          }
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1B/leanvec-ood/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1B/leanvec-ood/remora/deployment/side.bin",
+          "cache": {
+            "source": "../../work/T2I-1B/leanvec-ood/cache/remora",
+            "adjacency_mib": 0,
+            "adjacency_source": "../../work/T2I-1B/leanvec-ood/cache/remora/adjacency"
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1M",
+      "quantizer": "opq-pq",
+      "primary_kind": "opq-pq",
+      "base": "../../data/T2I-1M/base.fbin",
+      "graph": "../../work/T2I-1M/opq-pq/graph/primary.graph",
+      "model": "../../data/T2I-1M/primary/opq-pq/model.bin",
+      "codes": "../../data/T2I-1M/primary/opq-pq/codes.bin",
+      "queries": "../../data/T2I-1M/query.test.fbin",
+      "truth": "../../data/T2I-1M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.9,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1M/opq-pq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1M/opq-pq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1M",
+      "quantizer": "extended-rabitq",
+      "primary_kind": "extended-rabitq",
+      "base": "../../data/T2I-1M/base.fbin",
+      "graph": "../../work/T2I-1M/extended-rabitq/graph/primary.graph",
+      "model": "../../data/T2I-1M/primary/extended-rabitq/codes.bin",
+      "codes": "../../data/T2I-1M/primary/extended-rabitq/codes.bin",
+      "queries": "../../data/T2I-1M/query.test.fbin",
+      "truth": "../../data/T2I-1M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.9,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1M/extended-rabitq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1M/extended-rabitq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1M",
+      "quantizer": "saq",
+      "primary_kind": "saq",
+      "base": "../../data/T2I-1M/base.fbin",
+      "graph": "../../work/T2I-1M/saq/graph/primary.graph",
+      "model": "../../data/T2I-1M/primary/saq/model.bin",
+      "codes": "../../data/T2I-1M/primary/saq/codes.bin",
+      "queries": "../../data/T2I-1M/query.test.fbin",
+      "truth": "../../data/T2I-1M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.9,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1M/saq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1M/saq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1M",
+      "quantizer": "qaq",
+      "primary_kind": "qaq",
+      "base": "../../data/T2I-1M/base.fbin",
+      "graph": "../../work/T2I-1M/qaq/graph/primary.graph",
+      "model": "../../data/T2I-1M/primary/qaq/model.bin",
+      "codes": "../../data/T2I-1M/primary/qaq/codes.bin",
+      "queries": "../../data/T2I-1M/query.test.fbin",
+      "truth": "../../data/T2I-1M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.9,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1M/qaq/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1M/qaq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "T2I-1M",
+      "quantizer": "leanvec-ood",
+      "primary_kind": "leanvec-ood",
+      "base": "../../data/T2I-1M/base.fbin",
+      "graph": "../../work/T2I-1M/leanvec-ood/graph/primary.graph",
+      "model": "../../data/T2I-1M/primary/leanvec-ood/model.bin",
+      "codes": "../../data/T2I-1M/primary/leanvec-ood/codes.bin",
+      "queries": "../../data/T2I-1M/query.test.fbin",
+      "truth": "../../data/T2I-1M/truth.top100.ibin",
+      "cache_queries": "../../data/T2I-1M/query.build.fbin",
+      "profile_queries": 9900,
+      "recall_floor": 0.9,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/T2I-1M/leanvec-ood/remora/deployment/online.bin",
+          "ji_codes": "../../work/T2I-1M/leanvec-ood/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "WebVid-2.5M",
+      "quantizer": "opq-pq",
+      "primary_kind": "opq-pq",
+      "base": "../../data/WebVid-2.5M/base.fbin",
+      "graph": "../../work/WebVid-2.5M/opq-pq/graph/primary.graph",
+      "model": "../../data/WebVid-2.5M/primary/opq-pq/model.bin",
+      "codes": "../../data/WebVid-2.5M/primary/opq-pq/codes.bin",
+      "queries": "../../data/WebVid-2.5M/query.test.fbin",
+      "truth": "../../data/WebVid-2.5M/truth.top100.ibin",
+      "cache_queries": "../../data/WebVid-2.5M/query.build.fbin",
+      "profile_queries": 249900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/WebVid-2.5M/opq-pq/remora/deployment/online.bin",
+          "ji_codes": "../../work/WebVid-2.5M/opq-pq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "WebVid-2.5M",
+      "quantizer": "extended-rabitq",
+      "primary_kind": "extended-rabitq",
+      "base": "../../data/WebVid-2.5M/base.fbin",
+      "graph": "../../work/WebVid-2.5M/extended-rabitq/graph/primary.graph",
+      "model": "../../data/WebVid-2.5M/primary/extended-rabitq/codes.bin",
+      "codes": "../../data/WebVid-2.5M/primary/extended-rabitq/codes.bin",
+      "queries": "../../data/WebVid-2.5M/query.test.fbin",
+      "truth": "../../data/WebVid-2.5M/truth.top100.ibin",
+      "cache_queries": "../../data/WebVid-2.5M/query.build.fbin",
+      "profile_queries": 249900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/WebVid-2.5M/extended-rabitq/remora/deployment/online.bin",
+          "ji_codes": "../../work/WebVid-2.5M/extended-rabitq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "WebVid-2.5M",
+      "quantizer": "saq",
+      "primary_kind": "saq",
+      "base": "../../data/WebVid-2.5M/base.fbin",
+      "graph": "../../work/WebVid-2.5M/saq/graph/primary.graph",
+      "model": "../../data/WebVid-2.5M/primary/saq/model.bin",
+      "codes": "../../data/WebVid-2.5M/primary/saq/codes.bin",
+      "queries": "../../data/WebVid-2.5M/query.test.fbin",
+      "truth": "../../data/WebVid-2.5M/truth.top100.ibin",
+      "cache_queries": "../../data/WebVid-2.5M/query.build.fbin",
+      "profile_queries": 249900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/WebVid-2.5M/saq/remora/deployment/online.bin",
+          "ji_codes": "../../work/WebVid-2.5M/saq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "WebVid-2.5M",
+      "quantizer": "qaq",
+      "primary_kind": "qaq",
+      "base": "../../data/WebVid-2.5M/base.fbin",
+      "graph": "../../work/WebVid-2.5M/qaq/graph/primary.graph",
+      "model": "../../data/WebVid-2.5M/primary/qaq/model.bin",
+      "codes": "../../data/WebVid-2.5M/primary/qaq/codes.bin",
+      "queries": "../../data/WebVid-2.5M/query.test.fbin",
+      "truth": "../../data/WebVid-2.5M/truth.top100.ibin",
+      "cache_queries": "../../data/WebVid-2.5M/query.build.fbin",
+      "profile_queries": 249900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/WebVid-2.5M/qaq/remora/deployment/online.bin",
+          "ji_codes": "../../work/WebVid-2.5M/qaq/remora/deployment/side.bin"
+        }
+      ]
+    },
+    {
+      "dataset": "WebVid-2.5M",
+      "quantizer": "leanvec-ood",
+      "primary_kind": "leanvec-ood",
+      "base": "../../data/WebVid-2.5M/base.fbin",
+      "graph": "../../work/WebVid-2.5M/leanvec-ood/graph/primary.graph",
+      "model": "../../data/WebVid-2.5M/primary/leanvec-ood/model.bin",
+      "codes": "../../data/WebVid-2.5M/primary/leanvec-ood/codes.bin",
+      "queries": "../../data/WebVid-2.5M/query.test.fbin",
+      "truth": "../../data/WebVid-2.5M/truth.top100.ibin",
+      "cache_queries": "../../data/WebVid-2.5M/query.build.fbin",
+      "profile_queries": 249900,
+      "recall_floor": 0.7,
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../../work/WebVid-2.5M/leanvec-ood/remora/deployment/online.bin",
+          "ji_codes": "../../work/WebVid-2.5M/leanvec-ood/remora/deployment/side.bin"
+        }
+      ]
+    }
+  ],
+  "note": "Portable input-path templates for seven datasets and five quantizers. Prepare the listed artifacts before running; no data, models or timing values are included."
+}

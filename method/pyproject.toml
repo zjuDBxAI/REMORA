@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "remora-method"
+version = "0.1.0"
+description = "Query-aware and search-conditioned residual quantization on frozen primary graphs"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.24", "torch>=2.0"]
+
+[project.optional-dependencies]
+knn = ["faiss-cpu", "threadpoolctl"]
+
+[project.scripts]
+remora = "remora.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["python"]
+

@@ -1,0 +1,55 @@
+{
+  "native_directory": "../build",
+  "protocol": {
+    "timing_mode": "online",
+    "threads": 8,
+    "cpus": null,
+    "memory_limit_gib": 256,
+    "reserve_gib": 8,
+    "queries": 10000,
+    "screen_queries": 2000,
+    "warmup_queries": 100,
+    "profile_queries": 1000,
+    "repeats": 3,
+    "selection": "percent-frontiers",
+    "recall_floor": 0.9,
+    "targets": [0.9, 0.95, 0.98, 0.99],
+    "remora_policy": "sparse4",
+    "lock_memory": false,
+    "diagnostic_points": 3,
+    "memory_point": [200, 200]
+  },
+  "grid": {
+    "preset": "short-dense"
+  },
+  "cases": [
+    {
+      "dataset": "T2I-1M",
+      "quantizer": "opq-pq",
+      "primary_kind": "opq-pq",
+      "base": "../input/base.fbin",
+      "graph": "../input/graph.index",
+      "model": "../input/primary_model.bin",
+      "codes": "../input/primary_codes.bin",
+      "queries": "../input/query.test.fbin",
+      "truth": "../input/truth.top100.ibin",
+      "cache_queries": "../input/query.build.fbin",
+      "cache": {
+        "mode": "all-fp32",
+        "graph_storage": "resident"
+      },
+      "variants": [
+        {
+          "name": "vanilla",
+          "role": "baseline"
+        },
+        {
+          "name": "remora",
+          "role": "remora",
+          "ji_model": "../input/remora/online.bin",
+          "ji_codes": "../input/remora/side.bin"
+        }
+      ]
+    }
+  ]
+}

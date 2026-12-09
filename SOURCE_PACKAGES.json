@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "scope": "Unified English README and shared example configurations; method and performance code retained unchanged",
+  "packages": {
+    "method": {
+      "source": "releases/remora-method-20261204",
+      "manifest_sha256": "f5dd42afc1072ea71b134c4e2ee6f6e72e97a8bbb3a8c087970e7fe78ffb8dec"
+    },
+    "performance": {
+      "source": "releases/remora-performance-20261204",
+      "manifest_sha256": "8af8befcc22be451dd6a47c7467e475af481d71d9c6de63c824e480addce6bb9"
+    }
+  }
+}

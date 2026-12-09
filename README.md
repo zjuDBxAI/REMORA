@@ -1,248 +1,269 @@
 # REMORA
 
-REMORA learns compact residual codes for an existing primary quantizer. It corrects query-dependent score errors to improve ranking accuracy in compressed graph search.
+REMORA adds compact residual codes to compressed graph search. It combines query-aware initialization with search-conditioned training to refine the scores used during traversal. The primary codes and graph remain fixed while REMORA learns its residual representation.
 
-The method implementation is organized in [`ours/method/`](ours/method/), with [`method.py`](method.py) as the public entry point. This guide covers candidate pool preparation, Alignment, and full REMORA training. The original graph construction, Experiments 1-5, and dataset adaptation notes are preserved in [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
+This release supports **OPQ-PQ, QAQ, Extended RaBitQ, SAQ, and LeanVec-OOD**. It includes graph preprocessing, residual training and encoding, retrieval, and performance evaluation. The default residual budget is **64 bits per vector**.
 
-## Quick start
+[Paper](REMORA.pdf) | [Download source](https://github.com/zjuDBxAI/REMORA/archive/refs/heads/main.zip)
 
-Run all commands from the repository root. First configure `configs/method.json` as described below:
+Follow the five modules below. Run all commands from the repository root.
 
-```bash
-# 1. Collect training and validation candidate pools using an existing primary and graph.
-#    Skip this step if matching pools.npz files are already available.
-python method.py prepare --config configs/method.json --execute
-
-# 2. Run the existing Alignment variant, fit initial codebooks, and encode the full database.
-python method.py alignment --config configs/method.json --execute
-
-# 3. Run full REMORA: Balanced Product + centered training + support-aware regularization + encoding.
-python method.py train --config configs/method.json --variant remora --execute
-```
-
-**Alignment and full REMORA training are independent method configurations.** Full training does not require running the Alignment variant first. Both reuse the prepared primary, graph, and candidate pools, and write their results to `alignment/` and `remora/`, respectively.
-
-Omit `--execute` from any `method.py` command to print its plan without training or creating output directories:
-
-```bash
-python method.py alignment --config configs/method.json
-python method.py train --config configs/method.json
-python method.py --help
-```
-
-## 1. Environment setup
-
-The Python environment requires NumPy, PyTorch, SciPy, Matplotlib, and Faiss:
-
-```bash
-python -m pip install -r requirements.txt
-
-# Install CPU Faiss for CPU training.
-python -m pip install faiss-cpu
-```
-
-GPU training requires PyTorch and GPU Faiss builds compatible with the local driver. See the [original environment instructions](docs/EXPERIMENTS.md#3-build-gpu-faiss) and [`build_faiss_runtime.sh`](ours/test/t2i-10M/build_faiss_runtime.sh) for the repository's GPU Faiss build recipe. Set the corresponding `PYTHONPATH` before using an isolated Faiss runtime.
-
-Candidate collection, native primary decoding, and online search also require C++ programs. Build dependencies include a C++20 compiler, CMake >= 3.17, Boost program_options, OpenMP, glog, gflags, fmt, BLAS, and Eigen. System package installation commands are available in the [original environment instructions](docs/EXPERIMENTS.md#1-system-and-python-environment). Build from the repository root:
-
-```bash
-cmake -S ours -B ours/build-workflow-v1 -DCMAKE_BUILD_TYPE=Release \
-  -DOURS_JI_KERNEL_ROOT="$PWD/ours/experimental/traversal-fast-v1" \
-  -DRABITQ_ROOT="$PWD/thirdparty/RaBitQ-Library" \
-  -DSAQ_ROOT="$PWD/thirdparty/SAQ"
-
-cmake --build ours/build-workflow-v1 -j 8 --target \
-  roar_primary_ji_search roar_exp234_audit roar_native_primary_reader
-
-export REMORA_NATIVE_PRIMARY_READER="$PWD/ours/build-workflow-v1/roar_native_primary_reader"
-```
-
-The current native search recipe targets AVX-512 CPUs. Rebuild when moving to another machine. Existing candidate pools can be reused without collecting them again.
-
-## 2. Inputs and configuration
-
-| Input | Purpose |
-|---|---|
-| `base.fbin` | Original database vectors for complete score residuals and full-database encoding |
-| Primary model / codes | Quantization model and database codes that exactly match the existing graph |
-| Primary graph | RoarGraph used to collect candidate pools through Primary traversal |
-| `query.train.fbin` | Query-visible alignment, training candidate pools, and candidate-conditioned training |
-| `query.validation.fbin` | Validation candidate pools and checkpoint selection |
-
-Prepare independent training, validation, and test query splits in advance. The method entry point uses inner product scoring; test queries and test ground truth are not used for method training. An `.fbin` file contains a little-endian `uint32 rows, uint32 dim` header followed by `rows * dim` FP32 values. Database node order must match the primary codes and graph.
-
-Copy and edit the configuration template:
-
-```bash
-mkdir -p configs
-cp ours/method/config.example.json configs/method.json
-```
-
-See [`config.example.json`](ours/method/config.example.json) for the full template. **All relative paths are resolved from the repository root.** Absolute paths are also supported.
-
-| Field | Description |
-|---|---|
-| `method` | `opq-pq` / `qaq` / `leanvec-ood` / `extended-rabitq` / `saq` |
-| `base` | Original database `.fbin` file |
-| `primary_model`, `primary_codes`, `graph` | Matching primary model, codes, and graph |
-| `alignment_queries`, `validation_queries` | Independently prepared training and validation query `.fbin` files |
-| `output_root` | Output root for this run, such as `outputs/method/opq-pq-b64` |
-| `build_dir` | Directory containing the local native programs |
-| `bits` | Residual budget: multiples of 8 from 8 to 256 bits; the T2I example uses 64 |
-| `variant` | Defaults to `remora`; the `alignment` command selects the existing Alignment variant |
-| `device` | `cpu` or a process-visible GPU device such as `cuda:0` |
-| `kmeans_device`, `geometric_encoder_device` | `auto` follows `device`; explicit devices are also supported |
-| `pool_train_queries`, `pool_validation_queries` | Number of queries to collect from the start of each file; must not exceed its row count |
-| `pool_beams` | Beam sizes for candidate collection, such as `[50, 100, 200]` |
-| `centered_epochs`, `recode_nodes` | Candidate-conditioned training epochs and the maximum number of nodes selected for recoding per epoch |
-
-Append `--device cpu` for CPU execution. Both Faiss devices in the template use `auto`, so they also switch to CPU. Each product codebook contains 256 codewords, requiring at least 256 database vectors and residual training samples.
-
-To reuse existing candidate pools, set `train_pool` and `validation_pool` to the corresponding `.npz` files and skip `prepare`. For outputs from the original workflow, use `<prepared>/data/metric.fbin`, `data/select.fbin`, and `pools/<method>/{metric,select}/pools.npz`. Query file row indices must match the query IDs in the pools. Each pool file contains `query_ids, beams, offsets, node_ids, targets, exact_scores, primary_scores`, with `targets = exact_scores - primary_scores`.
-
-If a primary or graph is not yet available, first use [`build_graph.py`](build_graph.py) for encoding and graph construction; see the [graph construction instructions](docs/EXPERIMENTS.md#primary-encoding-and-graph-construction). The method entry point reuses an existing primary and graph.
-
-## 3. Prepare candidate pools
-
-```bash
-python method.py prepare --config configs/method.json --execute
-```
-
-This stage runs **Primary traversal** separately on training and validation queries, collects retained candidates, and computes exact and primary scores. Default outputs:
+1. [Environment Preparation](#1-environment-preparation)
+2. [Dataset Preparation](#2-dataset-preparation)
+3. [Graph Construction](#3-graph-construction)
+4. [The REMORA Method](#4-the-remora-method)
+5. [Performance Evaluation](#5-performance-evaluation)
 
 ```text
-<output_root>/pools/
-  train/pools.npz
-  validation/pools.npz
+method/          REMORA training, encoding, graph tools, and retrieval
+performance/     Performance runner, native benchmark, reporting, and plots
+configs/         Shared training and evaluation examples
+data/            Dataset embeddings and primary artifacts supplied by the user
+work/            Generated graphs, residual models, and evaluation results
 ```
 
-Retained CSR files, scores, and logs for each beam remain in the corresponding split directory. Candidate pools provide offline supervision. During REMORA deployment, residual correction participates in traversal scoring.
+## 1. Environment Preparation
 
-## 4. Run Alignment
+### Get the Code
 
 ```bash
-python method.py alignment --config configs/method.json --execute
+git clone https://github.com/zjuDBxAI/REMORA.git
+cd REMORA
 ```
 
-Alignment corresponds to the existing `variant=alignment`. It constructs query-visible / JI coordinates from complete score residuals and the training query second moment, fits product codebooks in ordered groups, and then encodes the full database and exports the online model. Balanced Product reordering, candidate-conditioned centered optimization, and support-aware regularization are disabled for this variant.
+### Install Dependencies
 
-The equivalent explicit command is:
+Use Linux x86-64, Python 3.9+, CMake 3.17+, and a C++20 compiler. The native kernels use AVX-512. Training, encoding, and retrieval run on the CPU. GPU nearest-neighbor preprocessing requires CUDA-enabled Faiss.
 
 ```bash
-python method.py train --config configs/method.json --variant alignment --execute
+sudo apt-get update
+sudo apt-get install -y \
+  build-essential cmake python3-dev python3-venv \
+  libgoogle-glog-dev libfmt-dev libgflags-dev libboost-dev
+
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ./method -e './performance[plot]'
+
+export REMORA_ROOT="$PWD"
+export REMORA_DATA_ROOT="$REMORA_ROOT/data"
 ```
 
-Results are written to `<output_root>/alignment/` by default.
-
-## 5. Run full REMORA training
+For CPU nearest-neighbor computation, install the CPU Faiss extra:
 
 ```bash
-python method.py train --config configs/method.json --variant remora --execute
+python -m pip install -e './method[knn]'
 ```
 
-Full training performs query-visible alignment, Balanced Product initialization, candidate-conditioned centered optimization, support-aware regularization, node recoding, and full-database encoding. Checkpoints are selected using fixed-pool Recall and centered MSE on the validation candidate pools. Results are written to `<output_root>/remora/` by default.
+For GPU computation, use a CUDA-enabled Faiss distribution that provides `GpuIndexFlatIP`. Choose one Faiss distribution for the environment. The CPU extra installs `faiss-cpu`.
 
-Override the device, budget, or output directory as needed:
+### Compile the Native Tools
 
 ```bash
-python method.py train --config configs/method.json \
-  --variant remora --bits 128 --device cuda:0 \
-  --output outputs/method/opq-pq-b128/remora --execute
+cmake -S method -B method/build -DCMAKE_BUILD_TYPE=Release
+cmake --build method/build -j 4
+
+cmake -S performance -B performance/build -DCMAKE_BUILD_TYPE=Release
+cmake --build performance/build -j 4
 ```
 
-### Optional: initialize first, then continue training
+Add `-DCMAKE_PREFIX_PATH=/path/to/environment` for dependencies installed under a custom prefix. For a separate Boost installation, add `-DBoost_INCLUDE_DIR=/path/to/boost/include` to the method build.
 
-To inspect or reuse the alignment and initial codebooks before candidate-conditioned training, run these stages separately:
+## 2. Dataset Preparation
 
-```bash
-# Save the query-visible + Balanced Product initialization for REMORA.
-python method.py initialize --config configs/method.json --variant remora --execute
+### Obtain the Embeddings
 
-# Load the initialization, then optimize, encode the full database, and export.
-python method.py train --config configs/method.json --variant remora \
-  --alignment outputs/method/opq-pq-b64/alignment-balanced-b64.npz --execute
-```
+REMORA takes embedding matrices as input. The prepared datasets in the existing catalogue have the following gallery sizes and dimensions:
 
-The checkpoint path above matches `output_root` in the template. `initialize` reads only the database, primary model/codes, and training queries; candidate pools, validation queries, and a graph are not required. The inputs, budget, layout, and initialization settings must match the subsequent training run and are checked when loading. This checkpoint is distinct from the final `model.npz`.
+| Dataset | Gallery vectors | Dimension | Dataset or preparation source |
+|---|---:|---:|---|
+| T2I-1M | 1,000,000 | 200 | [Big ANN T2I](https://big-ann-benchmarks.com/neurips21.html) |
+| T2I-10M | 10,000,000 | 200 | [Big ANN T2I](https://big-ann-benchmarks.com/neurips21.html) |
+| T2I-100M | 100,000,000 | 200 | [Big ANN T2I](https://big-ann-benchmarks.com/neurips21.html) |
+| T2I-1B | 1,000,000,000 | 200 | [Big ANN T2I](https://big-ann-benchmarks.com/neurips21.html) |
+| WebVid-2.5M | 2,505,000 | 512 | [Prepared embeddings](https://github.com/matchyc/RoarGraph/blob/main/prepare_data.sh), [WebVid](https://github.com/m-bain/webvid) |
+| RS5M | 4,828,191 | 512 | [RS5M](https://github.com/om-ai-lab/RS5M) |
+| LAION-10M | 10,004,480 | 512 | [RoarGraph embedding preparation](https://github.com/matchyc/RoarGraph/blob/main/prepare_data.sh) |
 
-To save an initialization for the Alignment variant, use `initialize --variant alignment`. It produces `alignment-ordered-b64.npz` by default, which can be loaded with `alignment --alignment <checkpoint>`.
+Reuse the prepared embeddings when available. For newly extracted embeddings, record the encoder, preprocessing, row order, and query splits. T2I subsets can be taken from a larger gallery. Update the matrix header and compute ground truth against the selected gallery and its current vector IDs.
 
-### Other existing variants
+### Arrange the Files
 
-```bash
-python method.py train --config configs/method.json --variant balanced --execute
-python method.py train --config configs/method.json --variant centered-fixed --execute
-```
-
-| `variant` | Method configuration |
-|---|---|
-| `euclidean` | Euclidean residual product quantization |
-| `alignment` | Query-visible / JI alignment with ordered groups |
-| `balanced` | Alignment + Balanced Product; geometric initialization only |
-| `uncentered-fixed` | Balanced Product + uncentered candidate MSE + fixed regularization |
-| `centered-fixed` | Balanced Product + centered candidate MSE + fixed regularization |
-| `centered` | Balanced Product + centered candidate MSE, without support regularization |
-| `remora` | Full method: centered training + support-aware regularization |
-
-The standalone method commands refuse to overwrite existing results. Use a new `--output` to rerun training. Skip `prepare` when candidate pools already exist; choose a new `output_root` to collect them again.
-
-## 6. Outputs and online use
-
-Both Alignment and full training produce:
+The examples use T2I-1M with OPQ-PQ:
 
 ```text
-<output_root>/<variant>/
-  trainer-config.json   Resolved method configuration for this run
-  model.npz             Offline codebooks, projection, mean, transform, and spectrum
-  online.bin            C++ online scoring model
-  side.bin              One fixed residual code per database node
-  training.csv          Training history
-  training.json         Devices, budget, validation results, and model sizes
-  encoding-parity.json  Encoding consistency audit when using Faiss encoding
+data/T2I-1M/
+  base.fbin
+  query.build.fbin
+  query.train-validation.fbin
+  query.test.fbin
+  truth.top100.ibin
+  primary/opq-pq/
+    model.bin
+    codes.bin
 ```
 
-Use `online.bin` and `side.bin` with the same primary and graph:
+An `fbin` matrix starts with the row count and dimension as little-endian `uint32` values, followed by row-major FP32 vectors. An `ibin` ID matrix uses the same header followed by `uint32` IDs. Performance evaluation also accepts ground-truth files with an FP32 distance matrix appended after the IDs. See [File Formats](method/docs/FORMATS.md).
 
-```text
-score(q, i) = primary_score(q, i) + residual_correction(q, code_i)
-```
+Use `query.build.fbin` for graph construction and cache profiling. Put residual-training queries first in `query.train-validation.fbin`, followed by validation queries. The default split is **4,096 training + 1,024 validation queries**. Keep `query.test.fbin` held out. Its ground truth must be computed from the original FP32 gallery. Construction neighbors are computed from primary reconstructions in the next module.
 
-The corresponding search arguments are `--ji-model <online.bin> --ji-side-codes <side.bin> --ji-query-space raw`. See [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) for the complete search arguments and experiment protocols.
+### Prepare the Primary Representation
 
-## Method source map
+Train and encode the primary quantizer with its corresponding implementation, then provide artifacts in the supported export format:
 
-| File | Responsibility |
-|---|---|
-| [`method.py`](method.py) | Standalone method entry point |
-| [`ours/method/cli.py`](ours/method/cli.py) | Configuration, arguments, execution plans, and stage dispatch |
-| [`ours/method/pools.py`](ours/method/pools.py) | Training and validation candidate collection on an existing graph |
-| [`ours/method/alignment.py`](ours/method/alignment.py) | Query-visible alignment, initial codebooks, and initialization checkpoints |
-| [`ours/method/training.py`](ours/method/training.py) | Centered optimization, support-aware regularization, node recoding, and validation selection |
-| [`ours/method/encoding.py`](ours/method/encoding.py) | Batched full-database encoding and online format export |
-| [`ours/method/config.example.json`](ours/method/config.example.json) | Method configuration template |
+| Primary | Training config: `method` | Native flag: `--primary-kind` | Model and code format |
+|---|---|---|---|
+| OPQ-PQ | `opq-pq` | `opq-pq` | `GPRIM01` / `GPCOD01` |
+| QAQ | `qaq` | `qaq` | `GPRIM01` / `GPCOD01` |
+| Extended RaBitQ | `rabitq` | `extended-rabitq` | `RBQROAR1` |
+| SAQ | `saq` | `saq` | SAQ model / `SAQCODE1` |
+| LeanVec-OOD | `leanvec-ood` | `leanvec-ood` | `GPRIM01` / `GPCOD01` |
 
-Shared numerical helpers, primary format readers, and C++ scoring kernels remain in their original directories. See [`ours/method/README.md`](ours/method/README.md) for the dependencies. The original `ours/test/t2i-10M/train_remora.py` remains as a compatibility entry point and calls the same method implementation. `remora.py` continues to manage the original prepare and experiment workflow. Use new output directories when running the original experiments after this refactor to satisfy source identity checks.
+For RaBitQ, the model and code paths normally point to the same artifact. SAQ residual training additionally requires its validated scorer-space reconstruction through `scorer_reconstruction` in the training config.
 
-Run the small CPU checks with:
+Edit [configs/train.json](configs/train.json) and [configs/performance.json](configs/performance.json) for your files. JSON paths are resolved relative to the config file. Both examples reference the same primary artifacts and generated graph.
+
+## 3. Graph Construction
+
+Reuse a compatible graph or run the steps below. The example builds one primary graph that is shared by Vanilla and REMORA retrieval.
+
+### Export Reconstructions and Transform Queries
 
 ```bash
-python -m unittest discover -s ours/method/tests -v
-python -m unittest discover -s ours/test/t2i-10M -p test_integration.py -v
+method/build/remora_primary_export \
+  --primary-kind opq-pq \
+  --primary-model data/T2I-1M/primary/opq-pq/model.bin \
+  --primary-codes data/T2I-1M/primary/opq-pq/codes.bin \
+  --queries data/T2I-1M/query.build.fbin \
+  --out-base work/T2I-1M/opq-pq/graph/base.scorer.fbin \
+  --out-queries work/T2I-1M/opq-pq/graph/queries.scorer.fbin \
+  --threads 32
 ```
 
-## Publish to GitHub
-
-The publication helper targets `https://github.com/zjuDBxAI/REMORA.git`. Run it on a machine with GitHub access and an account that can push to the repository:
+### Compute Construction Neighbors
 
 ```bash
-gh auth login --hostname github.com
-bash ours/workflow/publish_github.sh
+remora knn --backend gpu \
+  --base work/T2I-1M/opq-pq/graph/base.scorer.fbin \
+  --queries work/T2I-1M/opq-pq/graph/queries.scorer.fbin \
+  --topk 100 --devices 0 1 2 3 4 5 6 7 \
+  --threads 8 --block-rows 64000000 --query-batch-size 1024 \
+  --output work/T2I-1M/opq-pq/graph/knn
 ```
 
-The helper clones the target repository into a temporary directory, copies the source files selected by `.gitignore`, commits the changes, and pushes to the repository's default branch. Existing remote history and files outside the source snapshot are preserved. The source directory's Git metadata is left untouched.
+Database blocks are distributed across the selected GPUs. Each GPU computes FP32 scores and retains local top-100 candidates. The CPU merges them across GPUs and blocks to obtain global construction neighbors. Set `--devices` for the available GPUs. The original GPU scanner reserves 96 GiB of host-memory headroom; adjust `--min-headroom-gib` for the machine and workload.
 
-To update an existing clean clone, provide its path. The helper updates it from the remote with a fast-forward merge before copying the source and committing:
+For CPU preprocessing, use `--backend cpu --threads 32` and omit `--devices`. Both backends save completed database-block checkpoints. Repeat the same command to continue an interrupted scan.
+
+### Build RoarGraph
+
+Read the construction-query count from the file header, then build the graph:
 
 ```bash
-bash ours/workflow/publish_github.sh --checkout /home/xzl/REMORA
+REMORA_BUILD_QUERY_COUNT=$(python -c 'import struct; print(struct.unpack("<I", open("data/T2I-1M/query.build.fbin", "rb").read(4))[0])')
+
+method/build/remora_graph_build \
+  --primary-kind opq-pq \
+  --primary-model data/T2I-1M/primary/opq-pq/model.bin \
+  --primary-codes data/T2I-1M/primary/opq-pq/codes.bin \
+  --queries data/T2I-1M/query.build.fbin \
+  --query-start 0 --query-limit "$REMORA_BUILD_QUERY_COUNT" \
+  --knn work/T2I-1M/opq-pq/graph/knn/knn.ids.ibin \
+  --topk 100 --M_pjbp 40 --L_pjpq 500 --threads 32 \
+  --disable-ji \
+  --projected-checkpoint-dir work/T2I-1M/opq-pq/graph/checkpoint \
+  --graph work/T2I-1M/opq-pq/graph/primary.graph \
+  --summary work/T2I-1M/opq-pq/graph/build-summary.json
 ```
+
+The builder links auxiliary queries to database vectors, projects through query nodes, and performs RoarGraph's enhancement stage. It saves the resulting entry point and adjacency. The workflow applies no separate entry-point replacement or post-build repair. Graph recovery restores the completed projection and restarts enhancement. See [Graph Construction Details](method/docs/GRAPH_BUILD.md).
+
+## 4. The REMORA Method
+
+### Train the Residual Model
+
+```bash
+remora train \
+  --config configs/train.json \
+  --output work/T2I-1M/opq-pq/remora \
+  --native-dir method/build
+```
+
+REMORA initializes residual codebooks with a query-aware transform. It then records the final candidate beam at each training width using **primary scores plus initialized REMORA64 corrections**. Pool membership stays fixed during refinement. A candidate-centered score loss and support-adaptive geometric regularization guide codebook and assignment updates.
+
+The packaged default is **Full/fixed-R**: the alignment stays fixed and the additional rotation is the identity. Default training uses three refinement epochs, followed by three assignment-only sweeps. Checkpoints are selected by Top-10 agreement within fixed validation pools. See [Implementation Details](method/docs/IMPLEMENTATION.md) for the objective and final assignment policy.
+
+### Encode the Database
+
+```bash
+remora encode --training-root work/T2I-1M/opq-pq/remora
+remora inspect --model work/T2I-1M/opq-pq/remora/deployment/model.npz
+```
+
+Deployment produces `model.npz`, `online.bin`, and `side.bin`. At 64 bits, the code file has a 48-byte header plus eight bytes per vector. Shared transforms and codebooks are stored separately. Encoding resumes from completed batches.
+
+### Run Retrieval
+
+```bash
+method/build/remora_search \
+  --primary-kind opq-pq \
+  --primary-model data/T2I-1M/primary/opq-pq/model.bin \
+  --primary-codes data/T2I-1M/primary/opq-pq/codes.bin \
+  --graph work/T2I-1M/opq-pq/graph/primary.graph \
+  --base data/T2I-1M/base.fbin --queries data/T2I-1M/query.test.fbin \
+  --ji-model work/T2I-1M/opq-pq/remora/deployment/online.bin \
+  --ji-codes work/T2I-1M/opq-pq/remora/deployment/side.bin \
+  --beam 200 --topk 10 --rerank 100 --threads 8 \
+  --output work/T2I-1M/opq-pq/search/remora
+```
+
+This writes result IDs and scores. Set `--rerank 0` for compressed-only retrieval. For Vanilla, omit the two `--ji-*` options and use a separate output prefix. Both variants search the same graph.
+
+## 5. Performance Evaluation
+
+### Configure and Run
+
+The shared [evaluation config](configs/performance.json) compares Vanilla with the model produced above. The default protocol uses **eight query workers, 256 GiB, 100 warm-up queries, 10,000 measured queries, and three formal repeats**. Screening uses 2,000 queries.
+
+```bash
+remora-bench plan --config configs/performance.json --native-dir performance/build
+
+remora-bench run \
+  --config configs/performance.json \
+  --native-dir performance/build \
+  --output work/T2I-1M/opq-pq/performance
+```
+
+The default grid covers beam widths 20–200 in steps of 5 and 250–2000 in steps of 50. Reranking depths are 0 and 10–200 in steps of 5. Screening selects measured frontier and recall-bin representatives for formal runs. Recall coverage is reported from actual measurements, with missing bins left explicit.
+
+The example caches all FP32 reranking vectors when they fit. For larger galleries, configure a profiled vector cache and graph placement using [Cache Configuration](performance/docs/CACHE.md). Cache sizes count toward the memory budget. The benchmark checks the process address-space limit and measured peak RSS; it does not create a system-wide RAM quota.
+
+### Timing and Metrics
+
+Default **full-query timing** includes primary preparation, residual projection and lookup tables, traversal, reranking I/O and scoring, final selection, and query-context cleanup. Loading and warm-up are excluded. QPS uses concurrent batch wall time. P50/P95/P99 use individual query durations. Phase timings are collected in separate diagnostic rounds. See [Timing Definitions](performance/docs/TIMING.md).
+
+The optional `prepared` mode reports search after query-table preparation. It is labeled separately. The optimized performance kernels in this release target 64-bit residual codes.
+
+### Summarize and Plot
+
+```bash
+remora-bench report --root work/T2I-1M/opq-pq/performance
+remora-bench plot --root work/T2I-1M/opq-pq/performance --policy median
+remora-bench plot --root work/T2I-1M/opq-pq/performance --policy extrema
+remora-bench matched-visits --root work/T2I-1M/opq-pq/performance
+```
+
+Reports contain Recall@10, QPS, P50/P95/P99 latency, visited/expanded nodes, cache hits, SSD reads, actual index bytes, and peak RSS in **GiB**. Figures show QPS–Recall, latency–Recall, and memory composition. Equal-recall speedups select measured configurations without interpolation.
+
+The median policy summarizes repeats. The extrema policy uses minimum Vanilla QPS and maximum REMORA QPS and is explicitly labeled. See [Report Definitions](performance/docs/REPORTS.md).
+
+### Monitor Progress
+
+```bash
+watch -n 10 remora-bench status --root work/T2I-1M/opq-pq/performance
+```
+
+Rerun the same command to reuse completed points. Each session stores its command, log, memory allocation, raw measurements, and completion markers. For all datasets and quantizers, add cases to the config or adapt the [seven-dataset configuration template](performance/configs/current-server.json).
+
+The source-project [MIT license](LICENSE) and bundled dependency licenses are retained. Dataset files, trained models, measured results, and build artifacts are supplied separately.

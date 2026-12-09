@@ -1,0 +1,155 @@
+{
+  "status": "PASS",
+  "native_targets": [
+    "remora_core",
+    "remora_primary_cpu",
+    "remora_capture",
+    "remora_search",
+    "remora_graph_core",
+    "remora_graph_build",
+    "remora_fp_graph_build",
+    "remora_primary_export"
+  ],
+  "python_installation": "wheel built and installed into a separate target; installed CLI verified",
+  "smoke": {
+    "status": "PASS",
+    "cases": [
+      {
+        "bits": 32,
+        "training": true,
+        "initialized_remora_pool_capture": true,
+        "encoding": true,
+        "resume": true,
+        "byte_budget": true,
+        "python_native_top10_parity": true,
+        "max_score_abs_error": 1.862645149230957e-08,
+        "ssd_graph_and_profiled_fp32_cache": true
+      },
+      {
+        "bits": 64,
+        "training": true,
+        "initialized_remora_pool_capture": true,
+        "encoding": true,
+        "resume": true,
+        "byte_budget": true,
+        "python_native_top10_parity": true,
+        "max_score_abs_error": 1.862645149230957e-08,
+        "ssd_graph_and_profiled_fp32_cache": true
+      }
+    ],
+    "seconds": 6.696975208353251
+  },
+  "extraction_parity": {
+    "status": "PASS",
+    "real_fixed_training_pools": 128,
+    "full_objective_equal": true,
+    "codebook_gradient_bitwise_equal": true,
+    "rotation_gradient_bitwise_equal": true,
+    "lookup_prediction_bitwise_equal": true,
+    "discrete_assignment_and_acceptance_history_equal": true,
+    "primary_adapters": [
+      {
+        "method": "opq-pq",
+        "max_residual_abs_error": 0.0,
+        "max_score_abs_error": 0.0
+      },
+      {
+        "method": "rabitq",
+        "max_residual_abs_error": 0.0,
+        "max_score_abs_error": 0.0
+      },
+      {
+        "method": "saq",
+        "max_residual_abs_error": 0.0,
+        "max_score_abs_error": 0.0
+      },
+      {
+        "method": "qaq",
+        "max_residual_abs_error": 0.0,
+        "max_score_abs_error": 0.0
+      },
+      {
+        "method": "leanvec-ood",
+        "max_residual_abs_error": 0.0,
+        "max_score_abs_error": 0.0
+      }
+    ]
+  },
+  "offline_graph": {
+    "status": "PASS",
+    "export_exact": true,
+    "cpu_exact_topk": true,
+    "cutoff_ties": true,
+    "interrupted_scan_resumed_at_rows": 7,
+    "completed_scan_reuse": true,
+    "projection_stop_and_resume": true,
+    "primary_graph": {
+      "nodes": 256,
+      "entry": 254,
+      "edges": 2136
+    },
+    "fp_graph": {
+      "nodes": 256,
+      "entry": 254,
+      "edges": 2136
+    },
+    "generated_graph_search": true,
+    "five_primary_audits": [
+      {
+        "method": "opq-pq",
+        "validated": true,
+        "samples": 32,
+        "query_max_absolute_error": 3.5946372600736964e-08,
+        "base_pair_max_absolute_error": 2.3557103157045844e-08,
+        "base_pair_lookup_bytes": 26214400,
+        "base_pair_lookup_max_absolute_error": 0,
+        "base_pair_lookup_bitwise_mismatches": 0
+      },
+      {
+        "method": "rabitq",
+        "validated": true,
+        "samples": 32,
+        "query_max_absolute_error": 3.7177248252140416e-08,
+        "base_pair_max_absolute_error": 5.611704356756064e-08,
+        "base_pair_lookup_bytes": 0,
+        "base_pair_lookup_max_absolute_error": 0,
+        "base_pair_lookup_bitwise_mismatches": 0
+      },
+      {
+        "method": "saq",
+        "validated": true,
+        "samples": 32,
+        "query_max_absolute_error": 4.677015068288437e-08,
+        "base_pair_max_absolute_error": 3.1020908619616705e-08,
+        "base_pair_lookup_bytes": 0,
+        "base_pair_lookup_max_absolute_error": 0,
+        "base_pair_lookup_bitwise_mismatches": 0
+      },
+      {
+        "method": "qaq",
+        "validated": true,
+        "samples": 32,
+        "query_max_absolute_error": 4.659554408981137e-08,
+        "base_pair_max_absolute_error": 2.284033420729692e-08,
+        "base_pair_lookup_bytes": 26214400,
+        "base_pair_lookup_max_absolute_error": 0,
+        "base_pair_lookup_bitwise_mismatches": 0
+      },
+      {
+        "method": "leanvec-ood",
+        "validated": true,
+        "samples": 32,
+        "query_max_absolute_error": 1.3296079008628947e-07,
+        "base_pair_max_absolute_error": 2.1785810838670372e-07,
+        "base_pair_lookup_bytes": 0,
+        "base_pair_lookup_max_absolute_error": 0,
+        "base_pair_lookup_bitwise_mismatches": 0
+      }
+    ],
+    "gpu_native_merge": true,
+    "gpu_device_runtime": "NOT RUN: Faiss reports 0 GPUs in this container",
+    "seconds": 3.5749217430129647
+  },
+  "no_tests_or_experiment_drivers_shipped": true,
+  "utc": "2026-12-04T10:39:41.807653+00:00"
+}

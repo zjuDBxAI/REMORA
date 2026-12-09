@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "remora-performance"
+version = "0.1.0"
+description = "Portable REMORA graph-search performance measurements and reports"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.5"]
+
+[project.scripts]
+remora-bench = "remora_bench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["python"]

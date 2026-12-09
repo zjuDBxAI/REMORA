@@ -1,53 +1,29 @@
-# Local environments and agent configuration
+# Local data, environments, and generated artifacts
 .venv/
 venv/
 .env
 .env.*
 !.env.example
-.codex/
-.agents/
-.aws/
-.ssh/
-
-# Python caches
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.mypy_cache/
-
-# Datasets, models, measurements, and generated release packages
-/data/
-/datasets/
-/outputs/
-/results/
-/logs/
-/release/
-/ours/data/
-/ours/outputs/
-/ours/results/
-/ours/runtime/
-*.bin
-*.fbin
-*.ibin
-*.npz
-*.npy
-*.log
-
-# Build products; build-source/ contains required source code
+*.egg-info/
 build/
-/build-*/
-!/build-source/
-/ours/build-*/
-/build-source/ours/build-*/
-.runtime/
-CMakeCache.txt
 CMakeFiles/
+CMakeCache.txt
 *.o
 *.a
 *.so
 *.so.*
-
-# Editors and operating systems
+/data/
+/datasets/
+/work/
+/outputs/
+/results/
+/logs/
+*.fbin
+*.ibin
+*.npy
+*.npz
+*.log
 .DS_Store
-*~
-*.swp
