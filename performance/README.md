@@ -6,17 +6,17 @@ Supported primary families are **OPQ-PQ, QAQ, Extended RaBitQ, SAQ, and LeanVec-
 
 ## Measurement Protocol
 
-The default configuration uses:
+The evaluation follows [REMORA.pdf, Section 6.1](../REMORA.pdf#page=9):
 
 - Eight query workers pinned to eight distinct physical cores, with one query per worker and no intra-query parallelism.
-- A 256 GiB process address-space limit and an 8 GiB planning reserve.
-- 100 untimed warm-up queries before each measured point.
-- A 2,000-query screening pass followed by 10,000-query formal runs with three repeats.
-- **Full-query timing:** primary query preparation, residual projection and lookup tables, query-dependent bounds, graph traversal, exact reranking, final selection, and context cleanup.
+- A 256 GiB memory budget for each search process.
+- A fixed set of 10,000 held-out test queries, excluded from model training, graph construction, and cache-content selection.
+- Three runs under the same configuration, reporting the mean across the three runs.
+- Query timing that includes lookup-table preparation, scoring, graph traversal, candidate selection, and, when enabled, FP32 vector I/O and exact reranking.
 
-QPS is the number of queries divided by the measured concurrent batch wall time. P50/P95/P99 are percentiles of individual query durations. Index loading, cache preparation, warm-up, result serialization, and report generation are outside the timers. See [Timing and Metrics](docs/TIMING.md) for exact boundaries.
+The platform uses Ubuntu 24.04.1 LTS, two Intel Xeon Platinum 8558 processors, and NVMe SSD storage. Methods are timed sequentially, without concurrent training, encoding, graph construction, or other retrieval benchmarks from the pipeline.
 
-The optional `prepared` mode starts after query contexts and tables have been prepared. It is labeled separately and serves search-stage cost analysis. It must not be merged with full-query results.
+Use `timing_mode: "online"`. Report Recall@10, QPS, P95 latency, mean visited nodes per query, compressed-index size, and peak resident set size (RSS). See [Timing and Metrics](docs/TIMING.md).
 
 ## Install and Build
 
@@ -59,21 +59,19 @@ remora-bench run \
   --output work/performance
 ```
 
-The default `short-dense` grid uses beams 20–200 in steps of 5 and 250–2000 in steps of 50. Reranking depths are 0 and 10–200 in steps of 5. Depths above a beam are clipped, and duplicate pairs are removed. The `original-grid` preset uses beams 100–2000 in steps of 50. Explicit `beams` and `reranks` arrays override a preset.
+Sweep beam capacity `L` and reranking depth `R`. Evaluate compressed-only retrieval and FP32 reranking of the final beam's top-`R` candidates. Ground-truth neighbors and exact reranking use FP32 inner-product scores.
 
-`percent-frontiers` selects configurations from screening results. It retains measured recall-bin representatives, QPS/latency frontiers, target-recall winners, and the maximum-recall endpoint. All variants of a case formally measure the union of selected pairs. Use `selection: "all"` to formally measure every grid pair.
+For each primary quantizer, controlled comparisons fix the primary representation, graph topology, query splits, entry point, stopping rule, and search parameter grid. At each Recall@10 target, select the fastest measured configuration meeting the target, without interpolation.
 
-Formal results are measured again with the full query set. Coverage is reported from their actual recall values. Missing percentage bins remain explicit; no point is interpolated or assigned an invented recall. Add finer beam/rerank values in a new config when supplementation is needed.
-
-Variant order rotates across formal repeats, and parameter order is shuffled deterministically. One native index is active at a time. Cooperating suites under the same output parent share a timing lock. CPU affinity does not reserve the server's memory bandwidth, SSD, or other shared resources; run formal tests without competing workloads when collecting isolated results.
+Coverage uses actual measured recalls. Run each configuration on the full test query set three times.
 
 ## Caches and Memory
 
 Use `cache.mode: "all-fp32"` when all reranking vectors fit. Use `"profiled-fp32"` with `source` pointing to a prepared sample-query cache for larger collections. Graph storage can be `resident`, `disk`, or `auto`. The benchmark uses the original graph entry and preserves adjacency order.
 
-See [Cache Configuration](docs/CACHE.md) for neutral cache generation, adjacency caching, shared-cache comparisons, and cache-disabled vector reads. Cache profiles use auxiliary queries, separate from held-out test queries. Input identities and cache signatures are checked before reuse.
+Vanilla and REMORA share the exact-reranking backend and cache policy. Keep graph adjacency in DRAM when it fits within the budget; otherwise, store it on SSD and cache it in DRAM. Cache profiles use auxiliary queries, separate from held-out test queries. See [Cache Configuration](docs/CACHE.md).
 
-Each variant has the same configured memory limit. Automatic vector-cache capacity can differ because fixed representations occupy different amounts of memory. For an equal-capacity residual comparison, use the same neutral cache source and the same feasible `max_rows` for both arms. Per-variant cache overrides are also supported for historical configurations.
+Each variant uses the same 256 GiB process budget. Include graph storage, primary and residual codes, codebooks and transforms, caches, and runtime allocations in memory accounting.
 
 The memory control uses a fresh process at `memory_point`, default `[200, 200]`. Reports include graph, primary codes, residual codes, codebooks/transforms, runtime including caches, actual index bytes, measured peak RSS, code compression, and index compression. All binary-size columns use **GiB**, with exact byte counts retained. See [Reports](docs/REPORTS.md) for accounting scopes.
 
@@ -93,12 +91,11 @@ Create `work/performance/pause.flag` to stop at a point boundary. Remove it and 
 
 ```bash
 remora-bench report --root work/performance
-remora-bench plot --root work/performance --policy median
-remora-bench plot --root work/performance --policy extrema
+remora-bench plot --root work/performance --policy mean
 remora-bench matched-visits --root work/performance
 ```
 
-The **median** policy aggregates each configuration across repeats. The **extrema** policy uses the baseline's minimum QPS and REMORA's maximum QPS across repeats. Latencies remain repeat medians at the selected configurations. Both policies are labeled in the output.
+The report and figures use the mean across three runs of each configuration. P95 latency is computed for each run and then averaged across the three runs.
 
 Equal-recall speedups use the fastest measured configuration reaching each target, without interpolation. Visit matching uses recall 88.8%–90.2% and a QPS gap of at most 5%; T2I-1B uses 69.8%–70.2%. The selected pair maximizes the observed visit reduction within those bounds. CLI flags can change the bands and tolerance. Unmatched cases are marked `NEEDS_SUPPLEMENT`.
 

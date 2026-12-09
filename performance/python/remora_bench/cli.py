@@ -9,7 +9,8 @@ def main():
         if name=='run':q.add_argument('--output',required=True)
     for name in ['report','status','plot','matched-visits']:
         q=s.add_parser(name);q.add_argument('--root',required=True)
-        if name=='plot':q.add_argument('--policy',choices=['median','extrema'],default='median')
+        if name=='plot':q.add_argument('--policy',choices=['mean','median','extrema'],default='mean')
+        if name in ['report','matched-visits']:q.add_argument('--aggregation',choices=['mean','median'],default='mean')
         if name=='matched-visits':
             q.add_argument('--recall-low',type=float,default=.888);q.add_argument('--recall-high',type=float,default=.902)
             q.add_argument('--qps-gap',type=float,default=.05);q.add_argument('--recall-1b-low',type=float,default=.698);q.add_argument('--recall-1b-high',type=float,default=.702)
@@ -27,11 +28,11 @@ def main():
         print(execute(plan,a.output))
     elif a.command=='report':
         from .report import report
-        print('Aggregated configurations:',len(report(a.root)))
+        print('Aggregated configurations:',len(report(a.root,a.aggregation)))
     elif a.command=='matched-visits':
         from .report import matched_visits
         if not 0<=a.qps_gap<1 or not 0<=a.recall_low<=a.recall_high<=1 or not 0<=a.recall_1b_low<=a.recall_1b_high<=1:raise ValueError('invalid matched-visit bounds')
-        print(json.dumps(matched_visits(a.root,a.recall_low,a.recall_high,a.qps_gap,(a.recall_1b_low,a.recall_1b_high)),indent=2))
+        print(json.dumps(matched_visits(a.root,a.recall_low,a.recall_high,a.qps_gap,(a.recall_1b_low,a.recall_1b_high),a.aggregation),indent=2))
     elif a.command=='plot':
         from .plot import plot
         for path in plot(a.root,a.policy):print(path)

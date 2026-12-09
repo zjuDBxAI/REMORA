@@ -676,5 +676,22 @@
   },
   "installation": "wheel installed in an independent target; installed commands verified",
   "old_experiments_resumed": false,
-  "utc": "2026-12-04T13:55:48.169443+00:00"
+  "utc": "2026-12-04T13:55:48.169443+00:00",
+  "paper_reporting": {
+    "status": "PASS",
+    "utc": "2026-12-09T06:17:26.410189+00:00",
+    "tests": 3,
+    "test_file": "tests/test_report.py",
+    "default_aggregation": "arithmetic mean",
+    "default_plot_policy": "mean",
+    "checked": [
+      "Three-run QPS and per-run P95 means",
+      "Equal-recall configuration selection and speedup",
+      "Mean-based matched visits",
+      "Incomplete and diagnostic rows excluded",
+      "Explicit median compatibility",
+      "CLI mean defaults"
+    ],
+    "formal_experiments_executed": false
+  }
 }

@@ -1,55 +1,64 @@
 # Report Definitions
 
-All reports are written below the run's `report/` directory. Raw observations remain under `runs/<dataset>/<quantizer>/<variant>/<stage>/raw/` with completion markers.
+Reports follow [REMORA.pdf, Sections 6.1–6.3](../../REMORA.pdf#page=9). Repeat each retrieval benchmark three times under the same configuration and report the mean across the three runs.
+
+## Result Files
+
+Reports are written below the run's `report/` directory. Raw observations remain under `runs/<dataset>/<quantizer>/<variant>/<stage>/raw/` with completion markers.
 
 | File | Contents |
 |---|---|
-| `measurements.csv` | Screening, formal, diagnostic, and memory rows, each with an explicit stage and source path |
-| `formal-aggregate.csv` | Complete formal configurations; repeat medians plus QPS minima/maxima |
-| `curve-points.csv` | Observed points selected for each metric and plotting policy |
-| `percent-coverage.csv` | Observed point counts in one-percentage-point recall bins, including unfilled bins |
-| `equal-recall.csv` | Fastest observed QPS at each recall target, or an explicit unachieved target |
-| `speedup.csv` | Equal-target QPS ratios with actual recalls and selected L/R values |
-| `speedup-summary.csv` | Arithmetic/geometric means and min/max ratios over explicitly listed, mutually reached targets |
-| `phase-diagnostics.csv` | Separate instrumented rounds; excluded from headline performance |
-| `memory-index.csv` | Fresh-process memory controls, byte counts, GiB, and compression scopes |
-| `matched-visits.csv` | Maximum observed visit reduction under the configured recall and QPS constraints |
-| `matched-visits-feasible.csv` | All observed visit pairs that satisfy those constraints |
+| `measurements.csv` | Per-run measurements with stage and source paths |
+| `formal-aggregate.csv` | Complete formal configurations, with metrics averaged across three runs |
+| `curve-points.csv` | Measured Recall–QPS and latency points |
+| `percent-coverage.csv` | Observed point counts in one-percentage-point recall bins |
+| `equal-recall.csv` | Fastest measured configuration meeting each recall target |
+| `speedup.csv` | Equal-recall QPS ratios, actual recalls, and selected `L`/`R` values |
+| `speedup-summary.csv` | Speedup summaries over the listed, mutually reached targets |
+| `phase-diagnostics.csv` | Separate phase measurements for query preparation, traversal, and reranking |
+| `memory-index.csv` | Index bytes, peak RSS, memory components, and compression ratios |
+| `matched-visits.csv` | Visit-count comparison at matched recall and throughput |
+| `matched-visits-feasible.csv` | Measured pairs satisfying the visit-matching constraints |
 
-## Median and Extrema Policies
+## Three-Run Means and Figures
 
-The median policy takes the median QPS and latency statistics across the configured repeats for each L/R pair. The extrema policy takes minimum baseline QPS and maximum REMORA QPS across repeats. Variant `role` determines the side: an ordinary residual model should use `baseline`, and REMORA uses `remora`.
+For each configuration, average QPS and latency statistics across its three runs. Compute P95 latency within each run, then average the three P95 values. Keep query preparation, scoring, graph traversal, candidate selection, and enabled FP32 I/O and exact reranking inside the query timer.
 
-P50/P95/P99 remain repeat medians under both plotting policies. Extrema plots do not imply that their QPS and latency values came from one jointly selected repeat. Policy names are stored in the curve and equal-recall CSVs.
-
-For a recall target, select the fastest measured configuration whose actual recall reaches that target. There is no interpolation. A higher achieved recall can exceed the stated target. Speedup is REMORA QPS divided by baseline QPS under the same timing policy and target.
-
-## Memory and Index Storage
-
-The fixed-point memory control runs in a separate fresh native process. Its peak RSS is process-wide and includes models, indexes, caches, query state, worker workspaces, and allocator/runtime overhead. It is not an index-only memory measurement.
-
-Native memory categories are graph memory, primary code storage, residual code storage, shared codebooks/transforms, and the RSS remainder labeled runtime including caches. Cache payload and lookup bytes are also exported separately; they are already within the memory categories and must not be added again.
-
-These categories combine resident file sizes and measured RSS. They are an accounting estimate, not a physical-page ownership trace. `runtime_other_estimate_bytes` subtracts the explicit vector cache from the RSS remainder. `memory_stack_valid` identifies rows with a nonnegative remainder. Memory figures skip invalid stacks rather than inventing balancing values.
-
-Actual index storage counts unique graph, primary model/code, and residual model/code files. Files sharing an inode are counted once. FP32 reranking files, derived offset sidecars, cache copies, and offline training outputs are excluded from index storage and described separately.
-
-`code_compression` divides original FP32 bytes per vector by stored primary-plus-residual record bytes. It excludes graph and shared parameters. `index_compression` divides FP32 database bytes plus this same graph's bytes by actual index bytes. The reference scope is explicit because graph files can differ between primary families.
-
-All GiB columns use `bytes / 1073741824`. Exact byte fields remain available. The root configuration's GiB memory limit uses the same unit.
-
-## Matched Visit Reduction
-
-Both variants must fall inside the configured recall band. The QPS gap is
-
-```text
-abs(QPS_baseline - QPS_remora) / ((QPS_baseline + QPS_remora) / 2).
+```bash
+remora-bench report --root work/performance
+remora-bench plot --root work/performance --policy mean
 ```
 
-Among eligible measured pairs, the selected pair maximizes
+Use `plot_policy=mean` in the exported curve points and `policy=mean` in equal-recall and speedup tables.
+
+The curves use measured configurations. At each Recall@10 target, select the fastest measured configuration whose actual recall meets the target, without interpolation. Report the achieved recall and selected beam capacity `L` and reranking depth `R`.
+
+Equal-recall speedup is REMORA QPS divided by Vanilla QPS at the same recall target. Both methods use the same primary representation, graph topology, query splits, entry point, stopping rule, search grid, reranking backend, and cache policy.
+
+## Matched-Throughput Search Work
+
+Compare the mean number of visited nodes per query at matched recall and throughput. The main-text comparison uses T2I-1M at 90% Recall@10. The extended comparison uses 90% on the other reported workloads and 70% on T2I-1B.
+
+The matching report records each method's actual recall, QPS, visited nodes, and selected `L`/`R`. Visit reduction is:
 
 ```text
-100 * (1 - visited_remora / visited_baseline).
+100 * (1 - visited_REMORA / visited_Vanilla).
 ```
 
-This selection is an observed maximum under the constraints, not the reduction at each method's individually fastest configuration. No artificial slowdown is applied. An unmatched case is labeled `NEEDS_SUPPLEMENT`; the matching command analyzes existing measurements and does not silently launch more tests.
+## Index Storage and Peak Memory
+
+Compressed-index size counts the graph index, primary representation, residual codes, and shared codebooks and transforms. Files sharing an inode are counted once. Original FP32 reranking vectors, cache copies, derived offset sidecars, and offline training outputs are accounted for separately from the persistent compressed index.
+
+Peak RSS is process-wide. It includes resident graph storage, codes, model parameters, caches, query state, and worker workspaces. The memory breakdown contains:
+
+- Graph index.
+- Primary codes.
+- Residual codes.
+- Codebooks and transforms.
+- Runtime allocations, including caches.
+
+Cache payload and lookup bytes are exported separately and are already included in process memory. The runtime remainder is estimated from measured RSS after subtracting the listed index components. Rows with an invalid memory stack are identified by `memory_stack_valid`.
+
+Each 64-bit residual code adds eight bytes per vector. Shared residual codebooks and transforms contribute additional index bytes. `code_compression` compares FP32 bytes per vector with primary-plus-residual code bytes. `index_compression` compares the FP32 database plus the same graph with the complete compressed index.
+
+GiB columns use `bytes / 1073741824`. Exact byte counts are retained.

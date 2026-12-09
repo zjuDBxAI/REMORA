@@ -3,7 +3,7 @@ from pathlib import Path
 import math
 from .io import rows
 
-def plot(output,policy='median'):
+def plot(output,policy='mean'):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt

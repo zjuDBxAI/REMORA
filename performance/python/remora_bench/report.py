@@ -72,7 +72,9 @@ def memory_rows(root,measured):
         result.append(row)
     return result
 
-def report(output):
+def report(output,aggregation='mean'):
+    if aggregation not in ['mean','median']:raise ValueError('invalid repeat aggregation')
+    summarize=statistics.mean if aggregation=='mean' else statistics.median
     root=Path(output).resolve()
     if not (root/'plan.json').exists():return []
     plan=read(root/'plan.json');p=plan['protocol'];measured=collect(root);folder=root/'report'
@@ -86,8 +88,8 @@ def report(output):
         if len({r['recall_at_10'] for r in part})!=1:raise ValueError('recall changed between repeats')
         if any(int(r['queries'])!=p['queries'] or int(r['threads'])!=p['threads'] for r in part):raise ValueError('formal workload differs')
         r=dict(dataset=ds,quantizer=q,variant=v,role=part[0]['role'],timing_mode=mode,beam=b,rerank=depth,
-            repeats=p['repeats'],queries=p['queries'],threads=p['threads'],phase_timing=0,memory_limit_GiB=p['memory_limit_gib'])
-        for metric in METRICS:r[metric]=statistics.median(float(x[metric]) for x in part)
+            repeats=p['repeats'],queries=p['queries'],threads=p['threads'],phase_timing=0,memory_limit_GiB=p['memory_limit_gib'],repeat_aggregation=aggregation)
+        for metric in METRICS:r[metric]=summarize(float(x[metric]) for x in part)
         r.update(qps_min=min(float(x['qps']) for x in part),qps_max=max(float(x['qps']) for x in part),
             peak_rss_bytes=max(int(x['peak_rss_bytes']) for x in part),metrics_paths=json.dumps([x['metrics_path'] for x in part]))
         aggregate.append(r)
@@ -96,12 +98,12 @@ def report(output):
     for c in plan['cases']:
         for v in c['variants']:
             part=[r for r in aggregate if (r['dataset'],r['quantizer'],r['variant'])==(c['dataset'],c['quantizer'],v['name'])]
-            for policy in ['median','extrema']:
-                local=[dict(r,qps=r['qps'] if policy=='median' else r['qps_max' if v['role']=='remora' else 'qps_min']) for r in part]
+            for policy in [aggregation,'extrema']:
+                local=[dict(r,qps=r['qps'] if policy==aggregation else r['qps_max' if v['role']=='remora' else 'qps_min']) for r in part]
                 for metric in ['qps','p50_ms','p95_ms','p99_ms']:
                     points=dense_points(local,metric,metric=='qps',c['recall_floor'])
                     for point in points:curves.append(dict(point,plot_metric=metric,plot_policy=policy,
-                        latency_policy='median across repeats at the selected configuration'))
+                        latency_policy=aggregation+' across repeats at the selected configuration'))
                 for target in sorted(t for t in set([c['recall_floor']]+p['targets']) if t>=c['recall_floor']):
                     eligible=[r for r in local if r['recall_at_10']>=target]
                     if eligible:
@@ -123,7 +125,7 @@ def report(output):
             for b in enhanced:
                 selected={(r['variant'],r['target_recall'],r['policy']):r for r in equal if r['dataset']==c['dataset'] and r['quantizer']==c['quantizer']}
                 for target in sorted(t for t in set([c['recall_floor']]+p['targets']) if t>=c['recall_floor']):
-                    for policy in ['median','extrema']:
+                    for policy in [aggregation,'extrema']:
                         x,y=[selected.get((v['name'],target,policy)) for v in [a,b]]
                         if x and y and x['achieved'] and y['achieved']:
                             speed.append(dict(dataset=c['dataset'],quantizer=c['quantizer'],baseline=a['name'],remora=b['name'],target_recall=target,
@@ -143,8 +145,8 @@ def report(output):
     table(folder/'phase-diagnostics.csv',[r for r in measured if r['stage']=='diagnostic'])
     return aggregate
 
-def matched_visits(output,low=.888,high=.902,qps_gap=.05,band_1b=(.698,.702)):
-    root=Path(output).resolve();report(root);data=rows(root/'report/formal-aggregate.csv');selected=[];allpairs=[]
+def matched_visits(output,low=.888,high=.902,qps_gap=.05,band_1b=(.698,.702),aggregation='mean'):
+    root=Path(output).resolve();report(root,aggregation);data=rows(root/'report/formal-aggregate.csv');selected=[];allpairs=[]
     for dataset,quantizer,mode in sorted({(r['dataset'],r['quantizer'],r['timing_mode']) for r in data}):
         lo,hi=band_1b if dataset=='T2I-1B' else (low,high)
         part=[r for r in data if (r['dataset'],r['quantizer'],r['timing_mode'])==(dataset,quantizer,mode) and lo<=float(r['recall_at_10'])<=hi]

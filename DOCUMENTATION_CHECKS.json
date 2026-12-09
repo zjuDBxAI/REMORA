@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "scope": "documentation, example configuration and source-copy checks only; no training or formal experiment executed",
+  "scope": "Paper-aligned performance documentation and reporting regression checks; no training or formal experiment executed",
   "readme_sections": [
     "1. Environment Preparation",
     "2. Dataset Preparation",
@@ -9,13 +9,27 @@
     "5. Performance Evaluation"
   ],
   "english": true,
-  "links_checked": 24,
-  "bash_blocks_checked": 12,
+  "links_checked": 26,
+  "bash_blocks_checked": 21,
   "copied_module_files_verified": 1615,
-  "method_and_performance_sources_unchanged": true,
   "common_primary_and_graph_paths": true,
   "training_outputs_match_evaluation_inputs": true,
   "reference_readme": "https://github.com/SpatialVision/Pumpire",
-  "utc": "2026-12-09T05:22:33.852493+00:00",
-  "publication_note": "Public templates use portable paths; README adds repository clone and source-download links. Documentation checks are refreshed before publication."
+  "utc": "2026-12-09T06:17:26.410189+00:00",
+  "publication_note": "Performance documentation, default report aggregation, and default figures follow REMORA.pdf. The existing paper PDF is preserved.",
+  "paper_sections": [
+    "5",
+    "6.1",
+    "6.2",
+    "6.3"
+  ],
+  "query_timing": "online; includes primary and residual preparation, traversal, and enabled FP32 I/O and reranking",
+  "repeat_aggregation": "arithmetic mean across three runs",
+  "plot_policy": "mean",
+  "native_search_and_cache_kernels_unchanged": true,
+  "reporting_regression_tests": {
+    "status": "PASS",
+    "count": 3,
+    "command": "PYTHONPATH=performance/python python -m unittest discover -s performance/tests -v"
+  }
 }

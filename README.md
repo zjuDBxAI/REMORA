@@ -232,19 +232,19 @@ Vanilla and REMORA use the same exact-reranking backend and cache policy. Keep g
 
 Section 6.1 includes **lookup-table preparation, scoring, graph traversal, and candidate selection** in query timing. When exact reranking is enabled, timing also includes **FP32 vector I/O and exact scoring**. Ground-truth neighbors and exact reranking both use FP32 inner-product scores. Use `timing_mode: "online"` for this timing boundary.
 
-Report **Recall@10, QPS, and P95 latency**, together with the mean number of visited nodes per query, compressed-index size, and peak resident set size (RSS). The paper reports the mean across three runs of each configuration. The `median` plotting command below summarizes each configuration with its three-run median. See [Timing Definitions](performance/docs/TIMING.md) and [Report Definitions](performance/docs/REPORTS.md) for the native measurements and plotting statistics.
+Report **Recall@10, QPS, and P95 latency**, together with the mean number of visited nodes per query, compressed-index size, and peak resident set size (RSS). Repeat each retrieval benchmark three times under the same configuration and report the mean across the three runs. See [Timing Definitions](performance/docs/TIMING.md) and [Report Definitions](performance/docs/REPORTS.md).
 
 ### Summarize and Plot
 
 ```bash
 remora-bench report --root work/T2I-1B/opq-pq/performance
-remora-bench plot --root work/T2I-1B/opq-pq/performance --policy median
+remora-bench plot --root work/T2I-1B/opq-pq/performance --policy mean
 remora-bench matched-visits --root work/T2I-1B/opq-pq/performance
 ```
 
 Reports contain Recall@10, QPS, P50/P95/P99 latency, visited/expanded nodes, cache hits, SSD reads, actual index bytes, and peak RSS in **GiB**. Figures show QPS–Recall, latency–Recall, and memory composition. Equal-recall speedups select measured configurations without interpolation.
 
-The figures use the median across repeats at each measured configuration. See [Report Definitions](performance/docs/REPORTS.md).
+The figures use the mean across three runs at each measured configuration. See [Report Definitions](performance/docs/REPORTS.md).
 
 ### Monitor Progress
 

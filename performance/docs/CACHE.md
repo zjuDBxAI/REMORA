@@ -1,26 +1,49 @@
 # Cache Configuration
 
-The cache backend and ranking rules are extracted from the existing benchmark. Sample-query profiling follows the access-frequency approach used in the project's DiskANN-style cache adaptation. The index remains a RoarGraph index.
+The storage layout and reranking backend follow [REMORA.pdf, Section 5](../../REMORA.pdf#page=8). Each search process uses the 256 GiB memory budget in Section 6.1.
 
-## Fully Cached Reranking Vectors
+## Index Placement and Memory Budget
+
+Primary codes, residual codes, and shared model parameters reside in DRAM. Primary and residual codes share vector IDs. Keep graph adjacency in DRAM when it fits within the memory budget. Otherwise, store adjacency on SSD and cache it in DRAM.
+
+Graph storage, codes, codebooks and transforms, FP32-vector caches, adjacency caches, lookup structures, and runtime allocations all count toward the process budget. Check the actual cache allocations in `ready.json` and measured peak RSS in the report.
+
+## Reranking and SSD Access
+
+Vanilla and REMORA use the same exact-reranking backend and cache policy. Exact reranking selects the final beam's top-`R` candidates and scores their original FP32 vectors with AVX-512 inner-product kernels.
+
+For SSD-backed vectors, candidate IDs are translated into file offsets. Read requests are ordered by storage address. Candidates sharing a storage block reuse the same read within a query. Aligned buffers and `O_DIRECT` reads bypass the operating-system page cache.
+
+FP32-vector I/O and exact scoring are included in query timing. Offline cache preparation is excluded. Held-out test queries are excluded from cache-content selection.
+
+## Cache Inputs
+
+When all FP32 reranking vectors fit within the budget, configure:
 
 ```json
 "cache": {"mode": "all-fp32", "graph_storage": "resident"}
 ```
 
-The native process maps and prefaults all FP32 vectors and creates an ID-to-cache-slot table. Initialization fails when the configured budget cannot hold this working set and reserve. Reranking reads are then served by memory.
+For a profiled FP32 cache and SSD adjacency, configure:
 
-## Prepare a Neutral Sample-Query Cache
+```json
+"cache": {
+  "mode": "profiled-fp32",
+  "graph_storage": "disk",
+  "source": "../work/cache",
+  "max_rows": 1000000,
+  "adjacency_mib": 4096,
+  "adjacency_source": "../work/cache/adjacency"
+}
+```
 
-Generate offsets if they do not already exist:
+Paths are relative to the experiment config. Set cache capacities to fit the remaining memory after index and runtime allocations. Use a positive adjacency-cache budget with its prepared adjacency files.
+
+Prepare cache files from auxiliary queries:
 
 ```bash
 build/remora_graph_offsets input/graph.index work/graph-offsets.bin
-```
 
-Profile primary-only traversal and materialize a cache:
-
-```bash
 build/remora_cache_prepare \
   --primary-kind opq-pq \
   --model input/primary_model.bin --codes input/primary_codes.bin \
@@ -28,38 +51,7 @@ build/remora_cache_prepare \
   --base input/base.fbin --train-queries input/query.build.fbin \
   --profile-queries 1000 --profile-beam 200 --profile-rerank 200 \
   --cache-rows 1000000 --threads 8 --memory-limit-gib 256 \
-  --adjacency-cache-mib 0 --output work/neutral-cache
+  --adjacency-cache-mib 4096 --output work/cache
 ```
 
-For small collections, set `--cache-rows` to no more than the node count. The profiler counts candidate accesses, orders them by decreasing frequency and increasing ID for ties, and caches the selected FP32 vectors. The cache may contain fewer than the requested rows when the profile exposes fewer unique candidates. Candidate profiling itself does not fetch FP32 vectors; materialization reads the selected rows afterward.
-
-To also prepare an adjacency cache, set a positive `--adjacency-cache-mib`. It ranks adjacency records by expansion frequency and stores the original records without changing neighbor order. Outputs are written under `work/neutral-cache/adjacency`.
-
-Cache preparation is offline and excluded from query timers. It needs its own memory and disk space; the supplied row count is an explicit materialization limit.
-
-## Load a Profiled Cache
-
-```json
-"cache": {
-  "mode": "profiled-fp32",
-  "graph_storage": "disk",
-  "source": "../work/neutral-cache",
-  "max_rows": 1000000,
-  "adjacency_mib": 4096,
-  "adjacency_source": "../work/neutral-cache/adjacency"
-}
-```
-
-Use a positive adjacency budget only when its profile exists. Relative paths above are resolved from the experiment config. The native process loads the ranked vector-cache prefix that fits its remaining budget and `max_rows`. The file must contain at least the available selected rows.
-
-The runner checks profile signatures against the graph, primary model/codes, base vectors, and auxiliary query file. It checks that ranked IDs and vector payload share the same signature. An adjacency profile must share the vector profile's provenance. Cache files also enter the run binding used for resume.
-
-To compare ordinary residual64 with REMORA64 at equal cache capacity, supply the same neutral source and the same feasible `max_rows` to both variants. Confirm the actual `cache_rows` and payload in their `ready.json` files. The common memory limit alone does not imply equal cache capacity.
-
-## Vector Cache Disabled
-
-With a valid profiled source, set `max_rows` to zero to disable vector-cache hits. FP32 reranking vectors are read through the same direct-I/O backend. The existing ID lookup allocation remains part of memory accounting. Set `adjacency_mib` to zero to disable the explicit adjacency cache; graph placement remains an independent setting.
-
-## Historical Per-Variant Profiles
-
-A variant may contain a `cache` object that overrides its case-level cache settings. Imported server configurations use this to preserve older per-variant profiles. Neutral shared-cache comparisons should point both arms at the same source and row cap.
+The cache source contains ranked vector IDs and FP32 payloads. An adjacency profile contains graph records and their lookup structures. Input signatures bind these artifacts to the graph, primary representation, base vectors, and auxiliary query file. The backend preserves the graph entry point and neighbor order.
