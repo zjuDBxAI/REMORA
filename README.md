@@ -2,7 +2,7 @@
 
 REMORA adds compact residual codes to compressed graph search. It combines query-aware initialization with search-conditioned training to refine the scores used during traversal. The primary codes and graph remain fixed while REMORA learns its residual representation.
 
-This release supports **OPQ-PQ, QAQ, Extended RaBitQ, SAQ, and LeanVec-OOD**. It includes graph preprocessing, residual training and encoding, retrieval, and performance evaluation. The default residual budget is **64 bits per vector**.
+This release supports **OPQ-PQ, QAQ, Extended RaBitQ, SAQ, and LeanVec-OOD**. It includes graph preprocessing, residual training and encoding, retrieval, and performance evaluation. 
 
 [Paper](REMORA.pdf) | [Download source](https://github.com/zjuDBxAI/REMORA/archive/refs/heads/main.zip)
 
