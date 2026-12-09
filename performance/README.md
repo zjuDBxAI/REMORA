@@ -22,6 +22,8 @@ Use `timing_mode: "online"`. Report Recall@10, QPS, P95 latency, mean visited no
 
 Requirements: Linux x86-64 with the AVX-512 instructions used by the native kernels, Python 3.9+, CMake 3.17+, a C++20 compiler, glog, fmt, gflags, and pthreads. The Python runner uses the standard library. Matplotlib is optional for plots.
 
+Run the following commands from the repository's `performance/` directory.
+
 ```bash
 python -m pip install -e '.[plot]'
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -97,13 +99,13 @@ remora-bench matched-visits --root work/performance
 
 The report and figures use the mean across three runs of each configuration. P95 latency is computed for each run and then averaged across the three runs.
 
-Equal-recall speedups use the fastest measured configuration reaching each target, without interpolation. Visit matching uses recall 88.8%–90.2% and a QPS gap of at most 5%; T2I-1B uses 69.8%–70.2%. The selected pair maximizes the observed visit reduction within those bounds. CLI flags can change the bands and tolerance. Unmatched cases are marked `NEEDS_SUPPLEMENT`.
+Equal-recall speedups use the fastest measured configuration reaching each target, without interpolation. Search-work comparisons match recall and throughput, then compare mean visited nodes per query. The main-text comparison uses T2I-1M at 90% Recall@10. The extended comparisons use 90% on the other workloads and 70% on T2I-1B. Reports retain each method's actual recall, QPS, and search parameters.
 
 Plots combine quantizers in dataset panels. They include QPS–Recall, P50/P95/P99–Recall, and memory composition. PDF, SVG, PNG, and plotting-point CSV outputs are generated under `report/`.
 
 ## Dataset Configuration Template
 
-[configs/current-server.json](configs/current-server.json) provides portable input-path templates for seven datasets and five quantizers. The examples use `data/<dataset>/` and `work/<dataset>/<quantizer>/` at the repository root. Prepare the referenced files and adjust paths and cache profiles before execution. The files themselves are supplied separately.
+[configs/current-server.json](configs/current-server.json) provides portable input-path templates for the six main-evaluation datasets and T2I-10M from the extended evaluation, with five quantizers for each dataset. The examples use `data/<dataset>/` and `work/<dataset>/<quantizer>/` at the repository root. Prepare the referenced files and adjust paths and cache profiles before execution. The files themselves are supplied separately.
 
 To convert another compatible catalogue without starting its controllers:
 

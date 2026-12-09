@@ -10,8 +10,8 @@
     },
     {
       "path": "DOCUMENTATION_CHECKS.json",
-      "bytes": 1323,
-      "sha256": "ce79cdc8e9e4dfb8d805639a8dbaf4e85a42d60b4253c44f4627e444552d4682"
+      "bytes": 2858,
+      "sha256": "36ada98b724d577b230291cd389319a417599ab6f3f88c712c123c5732065ae6"
     },
     {
       "path": "LICENSE",
@@ -20,8 +20,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 13808,
-      "sha256": "473e062902fdd251172cf3e00da6d0ea05f93d46b8d701bac5f5bf33ea32cf11"
+      "bytes": 14245,
+      "sha256": "8a1b6936883873db07a3d87b12da68b661bda1b4558d063989df8016c709384a"
     },
     {
       "path": "SOURCE_PACKAGES.json",
@@ -30,13 +30,13 @@
     },
     {
       "path": "configs/performance.json",
-      "bytes": 1541,
-      "sha256": "a4390377b8108ead2c2891e4c71310dd31e717999701d5d116ad214e8b0683e4"
+      "bytes": 1595,
+      "sha256": "c669e48410331be0c5d6e581644c7443f7dcc1bd17090aa2edcb238caca82ecc"
     },
     {
       "path": "configs/train.json",
-      "bytes": 652,
-      "sha256": "70b952b57d60f5022953bfe13e7bec5066951419abeae320fad8d77c736af032"
+      "bytes": 655,
+      "sha256": "f3f0fdef72f5818d61eab84618dd4b5cc673e64f4d69791bd8f4306bab7d74ad"
     },
     {
       "path": "method/CMakeLists.txt",
@@ -50,13 +50,13 @@
     },
     {
       "path": "method/MANIFEST.json",
-      "bytes": 163546,
-      "sha256": "f5dd42afc1072ea71b134c4e2ee6f6e72e97a8bbb3a8c087970e7fe78ffb8dec"
+      "bytes": 163709,
+      "sha256": "dcec495c05df2de16a05c8636d1b97f3b64556934db3d656e5abe50288469fd1"
     },
     {
       "path": "method/README.md",
-      "bytes": 13524,
-      "sha256": "38c4d3c04a699d0e9f2fd9c928b64d9be27d862085c14eb544df033b7c037bb1"
+      "bytes": 15231,
+      "sha256": "6023798cce453bdc5072d38c36b6521e3b05868596e6c429627c607d635aa230"
     },
     {
       "path": "method/SOURCE_PROVENANCE.json",
@@ -65,8 +65,8 @@
     },
     {
       "path": "method/VALIDATION.json",
-      "bytes": 4575,
-      "sha256": "ee10393f5def14c0cb2d15fb1ff88c74a7b8d0147507a3ad46225c9faa70e929"
+      "bytes": 5797,
+      "sha256": "d31514544787f8404c867a048a914c7bb75cb869d9f83d91a5a4f787aceb7c20"
     },
     {
       "path": "method/docs/FORMATS.md",
@@ -80,13 +80,13 @@
     },
     {
       "path": "method/docs/IMPLEMENTATION.md",
-      "bytes": 6576,
-      "sha256": "7061c6eed6e07e6f2ee9367a57b1a10731684ad78af1dc5e496b53c73ff729cb"
+      "bytes": 6820,
+      "sha256": "5ae121c156c7c1d1bc98cbdc5faa10747ed3353e7e64cfaf04448820a2f2f7cc"
     },
     {
       "path": "method/examples/train_config.json",
-      "bytes": 559,
-      "sha256": "de9cd6a35d937103401e328347971ea0ca54066dc077a5b65db8995149539d69"
+      "bytes": 589,
+      "sha256": "eac9f69cd89978f0e66a822c116a004acfb58aa63ed4cac31f16b3b8bf79d5a9"
     },
     {
       "path": "method/native/graph/export_primary.cpp",
@@ -365,8 +365,8 @@
     },
     {
       "path": "method/python/remora/pipeline.py",
-      "bytes": 17163,
-      "sha256": "ecf07a80d1a225021304b12a24092811360b0f51762276ad888fd288d683917d"
+      "bytes": 16751,
+      "sha256": "801add2518cd842d25ef588965b9cb950c3afcc5b17e435185b3bf50f28737a9"
     },
     {
       "path": "method/python/remora/pools.py",
@@ -390,13 +390,18 @@
     },
     {
       "path": "method/python/remora/training.py",
-      "bytes": 7170,
-      "sha256": "1191db5e34c39676192cc2d5eda7267a89685b95bc3c077c2ef2346e68b85f5c"
+      "bytes": 6953,
+      "sha256": "33ff73db9bb34bb032f52829f03731f8eb5ab37fc354d266f6b75e5090430f9a"
     },
     {
       "path": "method/python/remora/utils.py",
       "bytes": 1057,
       "sha256": "201d50ed6c4f1f11926f7bac50d191c9330379deda81f71a9dd51d6b0b00019a"
+    },
+    {
+      "path": "method/tests/test_paper_training.py",
+      "bytes": 8111,
+      "sha256": "97d97e689925518649d38f3c759861c1a8e1c6d498b14c19a6c784b72534f82c"
     },
     {
       "path": "method/vendor/RaBitQ-Library/LICENSE",
@@ -4146,12 +4151,12 @@
     {
       "path": "performance/MANIFEST.json",
       "bytes": 160224,
-      "sha256": "484e48127cd67ca40cd7dd75b970636e58c8596f07f40daaca4ed84f49268b51"
+      "sha256": "a19407a00de598b34236e762465383a2d92466fadd90167c80341732c80a4c77"
     },
     {
       "path": "performance/README.md",
-      "bytes": 9584,
-      "sha256": "e1fc28b5be518f0634f9135779fb134f1ed1bc53dcbd3aef98510e524606cc30"
+      "bytes": 9768,
+      "sha256": "09f5b25cafef68cc3ab5f9a30928091240e6620a84c8a6b22220e3348cceb928"
     },
     {
       "path": "performance/SOURCE_PROVENANCE.json",

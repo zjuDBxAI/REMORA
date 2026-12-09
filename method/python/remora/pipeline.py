@@ -30,23 +30,26 @@ def load_config(path,native_dir=None):
     if queries.shape[1]!=base.shape[1]:raise ValueError('base/query dimensionality differs')
     cfg['physical_dim']=base.shape[1];cfg['nodes']=len(base)
     cfg.setdefault('method','opq-pq');cfg.setdefault('seed',20261120);cfg.setdefault('bits',64)
-    cfg.setdefault('threads',min(32,len(os.sched_getaffinity(0))));cfg.setdefault('train_queries',4096);cfg.setdefault('validation_queries',1024)
+    cfg.setdefault('threads',min(32,len(os.sched_getaffinity(0))));cfg.setdefault('train_queries',10000);cfg.setdefault('validation_queries',10000)
     cfg.setdefault('beams',[50,75,100,125,150,200]);cfg.setdefault('fit_rows',100000);cfg.setdefault('batch_rows',65536)
-    cfg.setdefault('epochs',3);cfg.setdefault('full_sweeps',3);cfg.setdefault('recoding_budget',20000)
+    cfg.setdefault('epochs',4);cfg.setdefault('full_sweeps',0);cfg.setdefault('recoding_budget',300000)
     cfg.setdefault('global_epochs',4);cfg.setdefault('lloyd_steps',2)
     if cfg['bits']%8 or not 8<=cfg['bits']<=1024:raise ValueError('budget must be 8..1024 bits in whole-byte groups')
     for key in ['threads','train_queries','validation_queries','fit_rows','batch_rows','global_epochs','lloyd_steps']:
         if cfg[key]<1:raise ValueError(key+' must be positive')
     if min(cfg['epochs'],cfg['full_sweeps'],cfg['recoding_budget'])<0:raise ValueError('negative refinement configuration')
+    if cfg['full_sweeps']!=0:raise ValueError('the paper training procedure uses no extra assignment-only sweeps')
     count=cfg['train_queries']+cfg['validation_queries']
     if len(queries)<count:raise ValueError('not enough train + validation queries')
     if not cfg['beams'] or min(cfg['beams'])<10 or max(cfg['beams'])>len(base):raise ValueError('invalid training beam widths')
     # No held-out test file is consumed by this training interface.
     train={q.tobytes() for q in queries[:cfg['train_queries']]}
     if any(q.tobytes() in train for q in queries[cfg['train_queries']:count]):raise ValueError('training/validation query content overlaps')
-    cfg['groups']=cfg['bits']//8;cfg['padded_dim']=((cfg['physical_dim']+63)//64)*64
+    cfg['groups']=cfg['bits']//8
+    multiple=math.lcm(64,cfg['groups']);cfg['padded_dim']=math.ceil(cfg['physical_dim']/multiple)*multiple
     cfg['inputs']={k:identity(cfg[k]) for k in ['base','model','codes','graph','queries']}
     if cfg.get('scorer_reconstruction'):cfg['inputs']['scorer_reconstruction']=identity(cfg['scorer_reconstruction'])
+    cfg['training_protocol']='paper-fixed-rotation-mass-recoding-mse-tiebreak-v1'
     cfg['signature']=signature(cfg)
     return cfg
 
@@ -87,7 +90,7 @@ def _geometry(job,provider,root):
     for lo in range(0,len(fit_ids),provider.capacity):fit[lo:lo+provider.capacity]=provider.residual(fit_ids[lo:lo+provider.capacity]).numpy()[:,:raw];provider.release_pages()
     q=qs[:job['train_queries']].astype('f8');W=q.T@q/len(q)
     mean,fw,inv,sp,diag=build_joint_transform(fit,W,1e-6)
-    spectrum=np.pad(sp,(0,dim-raw));perm=balanced_rotation(spectrum,8)
+    spectrum=np.pad(sp,(0,dim-raw));perm=balanced_rotation(spectrum,job['groups'])
     forward=np.eye(dim,dtype='f4');inverse=forward.copy();forward[:raw,:raw]=fw;inverse[:raw,:raw]=inv
     forward=forward@perm;inverse=perm.T@inverse;order=np.argmax(perm,axis=0)
     geom=dict(mean=np.pad(mean,(0,dim-raw)),forward=forward,inverse=inverse,spectrum=spectrum,balanced_spectrum=spectrum[order])
@@ -102,7 +105,7 @@ def _capture(job,root,reference):
         '--beam',str(max(job['beams'])),'--training-beams',' '.join(map(str,job['beams'])),'--query-start','0','--query-limit',str(nq),
         '--threads',str(job['threads']),'--out-prefix',str(capture),'--ji-model',str(reference/'online.bin'),
         '--ji-side-codes',str(reference/'side.bin'),'--ji-query-space','raw','--capture-signature',job['signature']]
-    save(capture/'command.json',dict(command=command,pool_scope='final beam at each width',traversal='primary + initialized REMORA64',targets='exact minus primary-only score'))
+    save(capture/'command.json',dict(command=command,pool_scope='final beam at each width',traversal='primary + initialized REMORA',residual_bits=job['bits'],targets='exact minus primary-only score'))
     with (capture/'capture.log').open('a') as log:subprocess.run(command,check=True,stdout=log,stderr=subprocess.STDOUT)
 
 def _load_captured(job,root,provider,queries):
@@ -133,21 +136,15 @@ def prepare(job,root):
     if (root/'shared-complete.json').exists():return
     provider=source(job);geom,fit,queries=_geometry(job,provider,root)
     reference=root/'reference-initialization';reference.mkdir(exist_ok=True)
-    rjob=dict(job,groups=8)
     if (reference/'model.npz').exists():model=read_model(str(reference/'model.npz'))
     else:
-        model=fit_initial(rjob,geom,fit,job['seed'],job['global_epochs'],job['lloyd_steps']);write_model(str(reference/'model.npz'),model)
+        model=fit_initial(job,geom,fit,job['seed'],job['global_epochs'],job['lloyd_steps']);write_model(str(reference/'model.npz'),model)
     encode_initial(job,model,reference/'side.bin',provider,reference/'encoding-progress.json')
     export_online(reference/'online.bin',model)
     _capture(job,root,reference);train,valid=_load_captured(job,root,provider,queries)
 
-    # Retain the same underlying alignment spectrum and adapt only grouping/padding.
-    groups=job['groups'];old_dim=len(geom['mean']);dim=math.ceil(old_dim/groups)*groups
-    oldperm=balanced_rotation(geom['spectrum'],8);unperm=np.argsort(np.argmax(oldperm,axis=0));pad=dim-old_dim
-    spectrum=np.pad(geom['spectrum'],(0,pad));permutation=balanced_rotation(spectrum,groups);order=np.argmax(permutation,axis=0)
-    fw=np.eye(dim,dtype='f4');inv=fw.copy();fw[:old_dim,:old_dim]=geom['forward']@oldperm.T;inv[:old_dim,:old_dim]=oldperm@geom['inverse']
-    geometry=dict(mean=np.pad(geom['mean'],(0,pad)),forward=fw@permutation,inverse=permutation.T@inv,spectrum=spectrum,balanced_spectrum=spectrum[order])
-    job=dict(job,padded_dim=dim);save(root/'job.json',job);np.savez(root/'geometry.npz',**geometry)
+    # Refine the same initialized codebooks and assignments used for capture.
+    geometry=geom;dim=job['padded_dim'];save(root/'job.json',job);np.savez(root/'geometry.npz',**geometry)
     features=np.pad(queries,((0,0),(0,dim-job['physical_dim'])))@geometry['inverse'].T;np.save(root/'features.npy',features)
     global_ids=np.union1d(train.node_ids,valid.node_ids).astype('u4');np.save(root/'candidate-node-ids.npy',global_ids)
     targets=np.lib.format.open_memmap(root/'targets.npy',mode='w+',dtype='f4',shape=(len(global_ids),dim))
@@ -168,10 +165,10 @@ def prepare(job,root):
     raw_spectrum=geom['spectrum'].astype('f8');deff=float(raw_spectrum.sum()**2/np.sum(raw_spectrum**2))
     nodes=np.flatnonzero(seen);adaptive=mass[nodes]*deff/neff[nodes]
     np.savez(root/'support.npz',nodes=nodes,mass=mass,neff=neff,adaptive=adaptive)
-    initial=fit_initial(job,geometry,fit,job['seed'],job['global_epochs'],job['lloyd_steps'])
+    initial=model
     write_model(str(root/'initial-model.npz'),initial)
     np.save(root/'initial-codes.npy',assign(np.load(root/'targets.npy',mmap_mode='r'),initial.prototypes))
-    save(root/'shared-complete.json',dict(status='COMPLETE',candidate_traversal='initialized-remora64',pool_scope='final beam',
+    save(root/'shared-complete.json',dict(status='COMPLETE',candidate_traversal='initialized-remora',capture_bits=job['bits'],pool_scope='final beam',
         train_pools=train.pool_count,validation_pools=valid.pool_count,training_seen_nodes=len(nodes),candidate_nodes=len(global_ids),
         D_eff=deff,affine_primary_audit=provider.affine_audit,utc=utc()))
 

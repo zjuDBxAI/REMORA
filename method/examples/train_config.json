@@ -9,15 +9,21 @@
   "bits": 64,
   "seed": 20261120,
   "threads": 32,
-  "train_queries": 4096,
-  "validation_queries": 1024,
-  "beams": [50, 75, 100, 125, 150, 200],
+  "train_queries": 10000,
+  "validation_queries": 10000,
+  "beams": [
+    50,
+    75,
+    100,
+    125,
+    150,
+    200
+  ],
   "fit_rows": 100000,
   "batch_rows": 65536,
   "global_epochs": 4,
   "lloyd_steps": 2,
-  "epochs": 3,
-  "full_sweeps": 3,
-  "recoding_budget": 20000
+  "epochs": 4,
+  "full_sweeps": 0,
+  "recoding_budget": 300000
 }
-

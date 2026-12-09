@@ -32,19 +32,20 @@
   },
   "cases": [
     {
-      "dataset": "T2I-1M",
+      "dataset": "T2I-1B",
       "quantizer": "opq-pq",
       "primary_kind": "opq-pq",
-      "base": "../data/T2I-1M/base.fbin",
-      "graph": "../work/T2I-1M/opq-pq/graph/primary.graph",
-      "model": "../data/T2I-1M/primary/opq-pq/model.bin",
-      "codes": "../data/T2I-1M/primary/opq-pq/codes.bin",
-      "queries": "../data/T2I-1M/query.test.fbin",
-      "truth": "../data/T2I-1M/truth.top100.ibin",
-      "cache_queries": "../data/T2I-1M/query.build.fbin",
+      "base": "../data/T2I-1B/base.fbin",
+      "graph": "../work/T2I-1B/opq-pq/graph/primary.graph",
+      "model": "../data/T2I-1B/primary/opq-pq/model.bin",
+      "codes": "../data/T2I-1B/primary/opq-pq/codes.bin",
+      "queries": "../data/T2I-1B/query.test.fbin",
+      "truth": "../data/T2I-1B/truth.top100.ibin",
+      "cache_queries": "../data/T2I-1B/query.build.fbin",
       "cache": {
-        "mode": "all-fp32",
-        "graph_storage": "resident"
+        "mode": "profiled-fp32",
+        "graph_storage": "resident",
+        "source": "../work/T2I-1B/opq-pq/cache"
       },
       "variants": [
         {
@@ -54,8 +55,8 @@
         {
           "name": "remora",
           "role": "remora",
-          "ji_model": "../work/T2I-1M/opq-pq/remora/deployment/online.bin",
-          "ji_codes": "../work/T2I-1M/opq-pq/remora/deployment/side.bin"
+          "ji_model": "../work/T2I-1B/opq-pq/remora/deployment/online.bin",
+          "ji_codes": "../work/T2I-1B/opq-pq/remora/deployment/side.bin"
         }
       ]
     }

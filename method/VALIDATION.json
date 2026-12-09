@@ -150,6 +150,44 @@
     "gpu_device_runtime": "NOT RUN: Faiss reports 0 GPUs in this container",
     "seconds": 3.5749217430129647
   },
-  "no_tests_or_experiment_drivers_shipped": true,
-  "utc": "2026-12-04T10:39:41.807653+00:00"
+  "utc": "2026-12-04T10:39:41.807653+00:00",
+  "unit_tests_shipped": true,
+  "experiment_drivers_shipped": false,
+  "paper_protocol": {
+    "status": "PASS",
+    "utc": "2026-12-09T06:46:03.085642+00:00",
+    "tests": 5,
+    "test_file": "tests/test_paper_training.py",
+    "synthetic_only": true,
+    "formal_experiments_executed": false,
+    "checked": [
+      "Paper defaults and query splits",
+      "Supervision-mass recoding priority",
+      "Validation recall and centered-MSE tie-break",
+      "Four epochs without assignment-only sweeps",
+      "Frozen pools and reuse of initialized codebooks",
+      "Final assignment preservation",
+      "Requested capture budgets of 32 and 96 bits"
+    ],
+    "configuration": {
+      "train_queries": 10000,
+      "validation_queries": 10000,
+      "epochs": 4,
+      "full_sweeps": 0,
+      "recoding_budget": 300000,
+      "beams": [
+        50,
+        75,
+        100,
+        125,
+        150,
+        200
+      ],
+      "rotation": "fixed identity",
+      "recoding_priority": "descending supervision mass m_i",
+      "checkpoint_selection": "highest validation Top-10 set overlap; ties use lower centered MSE",
+      "capture": "final beam from initialized REMORA at the requested budget",
+      "unobserved_indices": "retain initialized assignments"
+    }
+  }
 }

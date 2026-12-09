@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "scope": "Paper-aligned performance documentation and reporting regression checks; no training or formal experiment executed",
+  "scope": "All repository READMEs, referenced examples, paper training protocol, and performance reporting checks; no formal dataset experiment executed",
   "readme_sections": [
     "1. Environment Preparation",
     "2. Dataset Preparation",
@@ -9,14 +9,14 @@
     "5. Performance Evaluation"
   ],
   "english": true,
-  "links_checked": 26,
-  "bash_blocks_checked": 21,
+  "links_checked": 36,
+  "bash_blocks_checked": 26,
   "copied_module_files_verified": 1615,
   "common_primary_and_graph_paths": true,
   "training_outputs_match_evaluation_inputs": true,
   "reference_readme": "https://github.com/SpatialVision/Pumpire",
-  "utc": "2026-12-09T06:30:25.304562+00:00",
-  "publication_note": "Formal reporting and figures use only three-run means. Configurations with incomplete formal repeats are excluded. REMORA.pdf is preserved.",
+  "utc": "2026-12-09T06:46:03.085642+00:00",
+  "publication_note": "All three repository READMEs and their example configurations follow REMORA.pdf. Training uses the documented supervision-mass subset and checkpoint tie-break. User README edits and REMORA.pdf are preserved.",
   "paper_sections": [
     "5",
     "6.1",
@@ -31,5 +31,57 @@
     "status": "PASS",
     "count": 4,
     "command": "PYTHONPATH=performance/python python -m unittest discover -s performance/tests -v"
+  },
+  "readme_paper_alignment": {
+    "status": "PASS",
+    "paper": "REMORA.pdf",
+    "paper_sections": [
+      "3",
+      "5",
+      "6.1",
+      "6.2",
+      "6.3",
+      "B"
+    ],
+    "files": [
+      {
+        "path": "README.md",
+        "sha256": "8a1b6936883873db07a3d87b12da68b661bda1b4558d063989df8016c709384a"
+      },
+      {
+        "path": "method/README.md",
+        "sha256": "6023798cce453bdc5072d38c36b6521e3b05868596e6c429627c607d635aa230"
+      },
+      {
+        "path": "performance/README.md",
+        "sha256": "09f5b25cafef68cc3ab5f9a30928091240e6620a84c8a6b22220e3348cceb928"
+      }
+    ],
+    "training_configuration": {
+      "train_queries": 10000,
+      "validation_queries": 10000,
+      "epochs": 4,
+      "full_sweeps": 0,
+      "recoding_budget": 300000,
+      "beams": [
+        50,
+        75,
+        100,
+        125,
+        150,
+        200
+      ],
+      "rotation": "fixed identity",
+      "recoding_priority": "descending supervision mass m_i",
+      "checkpoint_selection": "highest validation Top-10 set overlap; ties use lower centered MSE",
+      "capture": "final beam from initialized REMORA at the requested budget",
+      "unobserved_indices": "retain initialized assignments"
+    },
+    "shared_example_dataset": "T2I-1B"
+  },
+  "method_regression_tests": {
+    "status": "PASS",
+    "count": 5,
+    "command": "PYTHONPATH=method/python python -m unittest discover -s method/tests -v"
   }
 }

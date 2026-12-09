@@ -1,6 +1,6 @@
 # Implementation Details
 
-This document describes the packaged **Full/fixed-R** workflow. The primary codes and graph are fixed inputs. Training learns shared residual codebooks and discrete assignments. The extra rotation `O` remains the identity.
+This document follows the fixed-rotation configuration in [REMORA.pdf, Sections 3 and 6.1](../../REMORA.pdf#page=6). The primary codes and graph are fixed inputs. Training learns shared residual codebooks and discrete assignments. The extra rotation `O` remains the identity.
 
 ## Query-Aware Initialization
 
@@ -12,7 +12,7 @@ Codebooks are initialized with balanced product grouping and Lloyd updates. Each
 
 ## Candidate-Pool Collection
 
-The pipeline first prepares a 64-bit reference initialization. It encodes the database and collects candidate pools with **primary scores plus initialized REMORA64 corrections**. The reference collection budget remains 64 bits even when the requested final model uses another budget.
+The pipeline prepares a query-aware initialization at the configured residual budget. It encodes the database and collects candidate pools with **primary scores plus the initialized REMORA corrections**. Refinement starts from these same codebooks and assignments.
 
 For each training or validation query and each configured beam width, the collector records the final beam. It does not treat all visited nodes as one pool. Pool membership stays fixed during refinement.
 
@@ -34,15 +34,15 @@ Only training-observed vectors have positive support. Their geometric penalties 
 
 ## Refinement and Checkpoint Selection
 
-The default workflow performs three refinement epochs. Each epoch updates the shared codebooks by full-gradient descent with backtracking. It then updates assignments group by group. A proposed group update is retained only if the full objective does not increase.
+The evaluation uses 10,000 training queries and 10,000 disjoint validation queries, drawn from the auxiliary queries used during graph preprocessing. Beam widths are 50, 75, 100, 125, 150, and 200. The query second moment is estimated from the training queries. Held-out test queries do not enter initialization, pool collection, or checkpoint selection.
 
-Assignment updates during these epochs are limited to a subset of training-observed vectors. The subset is chosen once by descending initial weighted centered-error energy, with a default budget of 20,000 vectors. The objective still includes all training-observed vectors.
+Training runs for four epochs. Before the first epoch, select the observed vectors with the largest supervision masses `m_i`, up to 300,000 vectors. Keep this eligible set fixed. The objective includes all training-observed vectors.
 
-After the epochs, the pipeline restores the best checkpoint. It freezes the codebooks and performs three assignment-only sweeps over all training-observed vectors. These sweeps also participate in checkpoint selection.
+Each epoch updates shared codebooks by full-gradient descent with backtracking. It then updates eligible assignments group by group with the codebooks fixed. Trial assignments hold the current pool means fixed. After applying a group's proposals, recompute the means and retain the update when the complete objective does not increase.
 
-Validation measures Top-10 set overlap within each fixed validation pool. The pipeline averages the overlap fractions across pools. This is a within-pool selection metric, distinct from global retrieval Recall@10. A checkpoint replaces the current best only when its overlap is strictly higher. Ties keep the earlier checkpoint; centered MSE is recorded separately.
+Evaluate the initialization and every epoch on fixed validation pools. Validation computes Top-10 set overlap between the exact and refined rankings within each pool and averages the fractions over pools. Select the highest overlap, breaking ties by lower candidate-centered MSE.
 
-The numerical helper module retains routines for projected rotation updates. The default training path does not call them.
+The main evaluation uses fixed rotation: `O` remains the identity. The residual mean, alignment, padding, grouping permutation, support weights, graph, and primary codes stay fixed. Shared codebooks and eligible assignments are the trainable variables.
 
 ## Final Encoding and Online Scoring
 

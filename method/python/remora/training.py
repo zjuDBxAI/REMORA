@@ -52,8 +52,17 @@ def validation_metrics(pools,prediction):
         error=pools.targets[lo:hi].astype('f8')-prediction[lo:hi];mse.append(float(np.mean((error-error.mean())**2)))
     return dict(fixed_pool_recall=float(np.mean(recall)),centered_mse=float(np.mean(mse)))
 
-def refine(shared,output,epochs=3,full_sweeps=3,recoding_budget=20000):
-    """Current Full/fixed-R: centered loss, adaptive regularization, O=I."""
+def select_recoding_nodes(nodes,mass,global_ids,budget):
+    """Select largest supervision masses once, breaking ties by vector ID."""
+    return nodes[np.lexsort((global_ids[nodes],-mass[nodes]))][:budget]
+
+def checkpoint_improves(metrics,best):
+    """Prefer validation Top-10 overlap, then lower candidate-centered MSE."""
+    return best is None or (metrics['fixed_pool_recall'],-metrics['centered_mse'])>(best['fixed_pool_recall'],-best['centered_mse'])
+
+def refine(shared,output,epochs=4,full_sweeps=0,recoding_budget=300000):
+    """Paper Full/fixed-R: centered loss, adaptive regularization, O=I."""
+    if full_sweeps!=0:raise ValueError('the paper training procedure uses no extra assignment-only sweeps')
     from .pools import Pools
     shared,output=Path(shared),Path(output);output.mkdir(parents=True,exist_ok=True)
     if (output/'training-complete.json').exists():return
@@ -62,24 +71,21 @@ def refine(shared,output,epochs=3,full_sweeps=3,recoding_budget=20000):
     with np.load(shared/'events.npz') as a:
         fields=['query_ids','beams','offsets','node_ids','targets','exact_scores','primary_scores']
         train,valid=[Pools(**{k:a[s+'_'+k].copy() for k in fields}) for s in ['train','validation']]
-    with np.load(shared/'support.npz') as a:nodes=a['nodes'];penalty=a['adaptive']
+    with np.load(shared/'support.npz') as a:nodes=a['nodes'];penalty=a['adaptive'];mass=a['mass']
     features=np.load(shared/'features.npy');targets=np.load(shared/'targets.npy',mmap_mode='r')
     node_targets=np.asarray(targets[nodes]);initial=read_model(str(shared/'initial-model.npz'))
     books=initial.prototypes.copy();counts=initial.prototype_counts.copy()
     codes=np.load(shared/'initial-codes.npy').copy();initial_codes=codes.copy();unseen=np.ones(len(codes),bool);unseen[nodes]=False
     rotation=np.eye(initial.dim,dtype='f4')
-    lengths=np.diff(train.offsets);error=train.targets.astype('f8')-predict(train,codes,features,books,'product','cpu')
-    error-=np.repeat(np.add.reduceat(error,train.offsets[:-1])/lengths,lengths)
-    energy=np.bincount(train.node_ids,weights=np.repeat(1./lengths,lengths)*error*error,minlength=len(codes))
-    global_ids=np.load(shared/'candidate-node-ids.npy');warm=nodes[np.lexsort((global_ids[nodes],-energy[nodes]))][:recoding_budget]
+    global_ids=np.load(shared/'candidate-node-ids.npy');warm=select_recoding_nodes(nodes,mass,global_ids,recoding_budget)
     engine=CenteredObjective(train,features,nodes,node_targets,penalty,'cpu',16384,center=True)
-    history=[];best=-1.
+    history=[];best=None
     def record(stage,detail=None):
         nonlocal best
         metrics=validation_metrics(valid,predict(valid,codes,features@rotation,books,'product','cpu'))
-        loss=engine.evaluate(books,rotation,codes);improved=metrics['fixed_pool_recall']>best+1e-12
+        loss=engine.evaluate(books,rotation,codes);improved=checkpoint_improves(metrics,best)
         if improved:
-            best=metrics['fixed_pool_recall'];np.save(output/'codes.npy',codes)
+            best=dict(metrics);np.save(output/'codes.npy',codes)
             write_model(str(output/'model.npz'),make_model(job,geometry,books,counts,rotation,stage))
         history.append(dict(stage=stage,validation=metrics,objective=loss,selected=improved,detail=detail))
         save(output/'history.json',history);save(output/'progress.json',dict(stage=stage,utc=utc(),**metrics))
@@ -90,15 +96,10 @@ def refine(shared,output,epochs=3,full_sweeps=3,recoding_budget=20000):
         changed=mm_reencode(train,codes,features@rotation,books,'product',nodes,node_targets@rotation,penalty,warm,'cpu',center=True)
         if not np.array_equal(codes[unseen],initial_codes[unseen]):raise AssertionError('unseen assignments changed')
         record('candidate-'+str(epoch+1),dict(codebook=detail,recoding=changed))
-    # Restore the validated best epoch before the fixed-codebook assignment sweeps.
-    selected=read_model(str(output/'model.npz'));books=selected.prototypes.copy();codes=np.load(output/'codes.npy').copy()
-    for epoch in range(full_sweeps):
-        changed=mm_reencode(train,codes,features,books,'product',nodes,node_targets,penalty,nodes,'cpu',center=True)
-        if not np.array_equal(codes[unseen],initial_codes[unseen]):raise AssertionError('unseen assignments changed')
-        record('recode-'+str(epoch+1),dict(recoding=changed))
     save(output/'training-complete.json',dict(status='COMPLETE',variant='full-fixed-R',extra_rotation='identity',
         objective='candidate-centered score error + support-adaptive geometry',
         epochs=epochs,full_support_sweeps=full_sweeps,recoding_budget=recoding_budget,
-        selected_validation_within_pool_recall=best,selection='strictly higher fixed-pool recall; ties keep earlier checkpoint',
+        selected_validation_within_pool_recall=best['fixed_pool_recall'],selected_validation_centered_mse=best['centered_mse'],
+        selection='highest fixed-pool Top-10 overlap; ties use lower centered MSE',
         model_sha256=sha(output/'model.npz'),codes_sha256=sha(output/'codes.npy'),utc=utc()))
 

@@ -12,7 +12,7 @@ The workflow has three stages:
 2. **Train the residual representation.** Initialize residual codebooks with a query-aware transform. Collect candidate pools using the primary scores plus initialized REMORA corrections. Refine the shared codebooks and code assignments with a candidate-centered objective and support-adaptive regularization.
 3. **Search with refined scores.** Prepare the query lookup tables once. Add residual corrections to primary scores during graph traversal. Return compressed-search results directly or rerank selected candidates with FP32 vectors.
 
-The default training variant is **Full/fixed-R**. The alignment stays fixed, and the additional rotation is the identity. See [Implementation Details](docs/IMPLEMENTATION.md) for the training objective, checkpoint selection, and final encoding policy.
+The main evaluation uses **fixed rotation**: the alignment stays fixed, and the additional rotation is the identity. It uses eight groups with 256 codewords each, for a 64-bit residual code. See [Implementation Details](docs/IMPLEMENTATION.md) for the training objective, checkpoint selection, and final encoding policy.
 
 ## Prerequisites
 
@@ -42,7 +42,7 @@ sudo apt-get install -y \
 
 ### Set Up the Python Environment
 
-Run the following commands from the top-level source directory:
+Run the following commands from the repository's `method/` directory:
 
 ```bash
 python3 -m venv .venv
@@ -92,6 +92,8 @@ Prepare the following inputs. Dataset files and trained primary quantizers are s
 | `query.test.fbin` | Held-out queries used for retrieval |
 | `query.build.fbin` | Auxiliary queries for optional graph construction or cache profiling |
 
+The training and validation queries are drawn from the auxiliary queries used during graph preprocessing. Use 10,000 training queries, 10,000 disjoint validation queries, and a separate set of 10,000 held-out test queries. Estimate `W_Q` from the training queries. Test queries are excluded from training, graph construction, and cache-content selection.
+
 An `fbin` file starts with two little-endian `uint32` values: the number of rows and the dimension. The remaining data is a row-major FP32 matrix. Neighbor and result `ibin` files use the same header followed by `uint32` IDs. See [File Formats](docs/FORMATS.md) for the graph and code layouts.
 
 ### Supported Primary Quantizers
@@ -117,15 +119,21 @@ The main settings are:
 | `method` | `opq-pq` | Primary quantizer adapter |
 | `bits` | `64` | Residual payload bits per vector |
 | `threads` | `32` in the example | CPU threads for training and encoding |
-| `train_queries` | `4096` | Queries used for alignment and candidate training |
-| `validation_queries` | `1024` | Separate queries used for checkpoint selection |
+| `train_queries` | `10000` | Queries used for alignment and candidate training |
+| `validation_queries` | `10000` | Disjoint queries used for checkpoint selection |
 | `beams` | `[50, 75, 100, 125, 150, 200]` | Beam widths for candidate-pool collection |
 | `fit_rows` | `100000` | Database sample size for initialization |
-| `epochs` | `3` | Codebook-refinement epochs |
-| `full_sweeps` | `3` | Assignment-only sweeps over training-observed vectors |
-| `recoding_budget` | `20000` | Assignment-update budget during each refinement epoch |
+| `epochs` | `4` | Search-conditioned training epochs |
+| `full_sweeps` | `0` | Assignment updates take place within each training epoch |
+| `recoding_budget` | `300000` | Maximum observed vectors eligible for assignment updates |
 
 Use distinct training, validation, and test queries. The training interface consumes the first `train_queries + validation_queries` rows of its query file. It estimates the query metric from training rows only. Held-out test queries and retrieval ground truth are not training inputs.
+
+For each query and beam width, collect the final beam using the initialized REMORA scorer. Keep these candidate pools fixed. The centered loss fits all candidate pairs within each pool. Support-adaptive geometric regularization uses each vector's query supervision weights.
+
+Before the first epoch, select up to 300,000 observed vectors in descending order of supervision mass `m_i`. Each epoch updates the shared codebooks with full-gradient descent and backtracking, then updates the eligible assignments group by group. Recompute pool means after each group and retain its update when the complete loss does not increase.
+
+Select the initialization or epoch checkpoint with the highest Top-10 set overlap on fixed validation pools. Break ties by lower centered MSE. Observed vectors keep their checkpoint indices. Unobserved vectors keep their initialized indices. Both use the selected shared codebooks and decoder during retrieval.
 
 ## Graph Construction
 
@@ -135,7 +143,7 @@ Skip this step when a compatible graph already exists. Otherwise, follow [Graph 
 2. Compute global top-100 construction neighbors with `remora knn` on a CPU or multiple GPUs.
 3. Run `remora_graph_build --disable-ji` to construct the primary graph.
 
-The builder performs bipartite linking, projection, and RoarGraph's enhancement stage. It preserves the resulting entry point. The workflow does not invoke separate entry-point replacement or post-build connectivity-repair tools.
+NVIDIA H100 GPUs compute FP32 inner products and local top-100 neighbors over database blocks. The CPU merges the lists, builds the bipartite query–vector graph, and projects it into indexed-vector links. Connectivity enhancement uses indexed-vector beam searches to select neighbors from visited candidates. Offline graph construction uses up to 192 CPU threads across 96 physical cores.
 
 Set `graph` in the training configuration to the resulting graph. Use the same graph and primary codes for primary-only and REMORA retrieval.
 
@@ -216,7 +224,7 @@ To build and load a sample-query FP32 reranking cache, append:
 
 Cache profiling uses primary-only traversal. Choose profiling queries separately from held-out test queries. To load an existing adjacency-cache profile, provide `--adjacency-cache-directory` and `--adjacency-cache-mib`.
 
-Cache capacity is explicit. Account for graph pages, primary codes, residual codes, shared models, cached vectors, ID mappings, and worker buffers when setting a memory budget. The command does not automatically allocate or enforce a 256 GiB limit.
+Keep adjacency in DRAM when it fits within the budget; otherwise, store it on SSD and cache it in DRAM. Account for graph pages, primary codes, residual codes, shared models, cached vectors, ID mappings, and worker buffers. Vanilla and REMORA share the reranking backend and cache policy. For the paper's 256 GiB, eight-worker measurements, use the [performance evaluation package](../performance/README.md).
 
 ## Source Layout
 

@@ -74,7 +74,7 @@ Add `-DCMAKE_PREFIX_PATH=/path/to/environment` for dependencies installed under 
 
 ### Obtain the Embeddings
 
-REMORA takes embedding matrices as input. The prepared datasets in the existing catalogue have the following gallery sizes and dimensions:
+REMORA takes embedding matrices as input. The main evaluation uses T2I-1M, WebVid-2.5M, RS5M, LAION-10M, T2I-100M, and T2I-1B. The extended evaluation also includes T2I-10M. The prepared datasets have the following gallery sizes and dimensions:
 
 | Dataset | Gallery vectors | Dimension | Dataset or preparation source |
 |---|---:|---:|---|
@@ -106,7 +106,7 @@ data/T2I-1B/
 
 An `fbin` matrix starts with the row count and dimension as little-endian `uint32` values, followed by row-major FP32 vectors. An `ibin` ID matrix uses the same header followed by `uint32` IDs. Performance evaluation also accepts ground-truth files with an FP32 distance matrix appended after the IDs. See [File Formats](method/docs/FORMATS.md).
 
-Use `query.build.fbin` for graph construction and cache profiling. Put residual-training queries first in `query.train-validation.fbin`, followed by validation queries. The default split is **4,096 training + 1,024 validation queries**. Keep `query.test.fbin` held out. Its ground truth must be computed from the original FP32 gallery. Construction neighbors are computed from primary reconstructions in the next module.
+Use `query.build.fbin` for graph construction and cache profiling. Draw **10,000 training queries and 10,000 disjoint validation queries** from these auxiliary queries. Put the training queries first in `query.train-validation.fbin`, followed by validation queries. Estimate the query second moment `W_Q` from the training queries. Use a fixed set of **10,000 held-out test queries** in `query.test.fbin`. Test queries are excluded from training, graph construction, and cache-content selection. Compute their ground truth from the original FP32 gallery.
 
 
 ## 3. Graph Construction
@@ -155,14 +155,14 @@ method/build/remora_graph_build \
   --queries data/T2I-1B/query.build.fbin \
   --query-start 0 --query-limit "$REMORA_BUILD_QUERY_COUNT" \
   --knn work/T2I-1B/opq-pq/graph/knn/knn.ids.ibin \
-  --topk 100 --M_pjbp 40 --L_pjpq 500 --threads 32 \
+  --topk 100 --M_pjbp 40 --L_pjpq 500 --threads 192 \
   --disable-ji \
   --projected-checkpoint-dir work/T2I-1B/opq-pq/graph/checkpoint \
   --graph work/T2I-1B/opq-pq/graph/primary.graph \
   --summary work/T2I-1B/opq-pq/graph/build-summary.json
 ```
 
-The builder links auxiliary queries to database vectors, projects through query nodes, and performs RoarGraph's enhancement stage. It saves the resulting entry point and adjacency. The workflow applies no separate entry-point replacement or post-build repair. Graph recovery restores the completed projection and restarts enhancement. See [Graph Construction Details](method/docs/GRAPH_BUILD.md).
+NVIDIA H100 GPUs compute FP32 inner products and local top-100 neighbors for blocks of database vectors. The CPU merges these lists into global top-100 neighbors. The builder links auxiliary queries to database vectors and projects connections through query nodes. Connectivity enhancement uses beam searches with indexed vectors to select neighbors from visited candidates. Offline graph construction uses up to 192 CPU threads across 96 physical cores. Vanilla and REMORA reuse the resulting graph and entry point. See [Graph Construction Details](method/docs/GRAPH_BUILD.md).
 
 ## 4. The REMORA Method
 
@@ -175,9 +175,9 @@ remora train \
   --native-dir method/build
 ```
 
-REMORA initializes residual codebooks with a query-aware transform. It then records the final candidate beam at each training width using **primary scores plus initialized REMORA64 corrections**. Pool membership stays fixed during refinement. A candidate-centered score loss and support-adaptive geometric regularization guide codebook and assignment updates.
+REMORA forms residuals from the original vectors and score-equivalent primary reconstructions. Query-aware alignment and balanced product coding initialize the residual representation. For each training query and beam width in **{50, 75, 100, 125, 150, 200}**, run an independent search using **primary scores plus the initialized REMORA corrections**. Record the final beam as the candidate pool and keep its membership fixed throughout refinement.
 
-The packaged default is **Full/fixed-R**: the alignment stays fixed and the additional rotation is the identity. Default training uses three refinement epochs, followed by three assignment-only sweeps. Checkpoints are selected by Top-10 agreement within fixed validation pools. See [Implementation Details](method/docs/IMPLEMENTATION.md) for the objective and final assignment policy.
+The main evaluation uses **fixed rotation**, eight residual groups, and 256 codewords per group. Training runs for **four epochs**. Each epoch updates shared codebooks by full-gradient descent with backtracking, then updates eligible assignments group by group. Assignment updates are limited to at most **300,000 observed vectors with the largest supervision weights `m_i`**. Select the checkpoint with the highest Top-10 set overlap on fixed validation pools, breaking ties by lower candidate-centered MSE. See [Implementation Details](method/docs/IMPLEMENTATION.md).
 
 ### Encode the Database
 
@@ -186,7 +186,7 @@ remora encode --training-root work/T2I-1B/opq-pq/remora
 remora inspect --model work/T2I-1B/opq-pq/remora/deployment/model.npz
 ```
 
-Deployment produces `model.npz`, `online.bin`, and `side.bin`. At 64 bits, the code file has a 48-byte header plus eight bytes per vector. Shared transforms and codebooks are stored separately. Encoding resumes from completed batches.
+Deployment produces `model.npz`, `online.bin`, and `side.bin`. Observed vectors retain their selected checkpoint indices. Unobserved vectors retain their initialized indices. All codes use the selected shared codebooks and decoder. At 64 bits, the code file has a 48-byte header plus eight bytes per vector. Shared transforms and codebooks are stored separately. Encoding resumes from completed batches.
 
 ### Run Retrieval
 
@@ -214,6 +214,8 @@ Follow the experimental setup in [REMORA.pdf, Section 6.1](REMORA.pdf#page=9). T
 Online retrieval uses **eight query workers on a fixed set of eight physical cores**, with one query per worker and no intra-query parallelism. Each search process has a **256 GiB memory budget** and evaluates **10,000 held-out test queries**. Run methods sequentially, without concurrent training, encoding, graph construction, or other retrieval benchmarks from the pipeline. Repeat each configuration three times.
 
 Configure the primary quantizer and its REMORA variant in [configs/performance.json](configs/performance.json). Controlled comparisons keep the primary representation, graph topology, query splits, entry point, stopping rule, and search parameter grid fixed. Test queries are excluded from training, graph construction, and cache-content selection.
+
+For the T2I-1B example, prepare the profiled FP32 cache in `work/T2I-1B/opq-pq/cache/` before running the benchmark. Follow [Cache Configuration](performance/docs/CACHE.md) and use the auxiliary query file for profiling.
 
 ```bash
 remora-bench plan --config configs/performance.json --native-dir performance/build

@@ -1,16 +1,16 @@
 {
   "method": "opq-pq",
-  "base": "../data/T2I-1M/base.fbin",
-  "model": "../data/T2I-1M/primary/opq-pq/model.bin",
-  "codes": "../data/T2I-1M/primary/opq-pq/codes.bin",
-  "graph": "../work/T2I-1M/opq-pq/graph/primary.graph",
-  "queries": "../data/T2I-1M/query.train-validation.fbin",
+  "base": "../data/T2I-1B/base.fbin",
+  "model": "../data/T2I-1B/primary/opq-pq/model.bin",
+  "codes": "../data/T2I-1B/primary/opq-pq/codes.bin",
+  "graph": "../work/T2I-1B/opq-pq/graph/primary.graph",
+  "queries": "../data/T2I-1B/query.train-validation.fbin",
   "native_directory": "../method/build",
   "bits": 64,
   "seed": 20261120,
   "threads": 32,
-  "train_queries": 4096,
-  "validation_queries": 1024,
+  "train_queries": 10000,
+  "validation_queries": 10000,
   "beams": [
     50,
     75,
@@ -23,7 +23,7 @@
   "batch_rows": 65536,
   "global_epochs": 4,
   "lloyd_steps": 2,
-  "epochs": 3,
-  "full_sweeps": 3,
-  "recoding_budget": 20000
+  "epochs": 4,
+  "full_sweeps": 0,
+  "recoding_budget": 300000
 }
