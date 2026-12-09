@@ -234,17 +234,6 @@ Section 6.1 includes **lookup-table preparation, scoring, graph traversal, and c
 
 Report **Recall@10, QPS, and P95 latency**, together with the mean number of visited nodes per query, compressed-index size, and peak resident set size (RSS). Repeat each retrieval benchmark three times under the same configuration and report the mean across the three runs. See [Timing Definitions](performance/docs/TIMING.md) and [Report Definitions](performance/docs/REPORTS.md).
 
-### Summarize and Plot
-
-```bash
-remora-bench report --root work/T2I-1B/opq-pq/performance
-remora-bench plot --root work/T2I-1B/opq-pq/performance --policy mean
-remora-bench matched-visits --root work/T2I-1B/opq-pq/performance
-```
-
-Reports contain Recall@10, QPS, P50/P95/P99 latency, visited/expanded nodes, cache hits, SSD reads, actual index bytes, and peak RSS in **GiB**. Figures show QPS–Recall, latency–Recall, and memory composition. Equal-recall speedups select measured configurations without interpolation.
-
-The figures use the mean across three runs at each measured configuration. See [Report Definitions](performance/docs/REPORTS.md).
 
 ### Monitor Progress
 
